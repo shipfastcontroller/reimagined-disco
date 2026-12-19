@@ -77,7 +77,7 @@ export function safeRequest(url: URL, options: SafeRequestOptions): Promise<Safe
       reject(error);
       return;
     }
-    const headers: Record<string, string> = { "user-agent": "ControllerAgent/1.0", ...options.headers };
+    const headers: Record<string, string> = { "user-agent": "RelinkAgent/1.0", ...options.headers };
     if (options.body !== undefined) headers["content-length"] = String(Buffer.byteLength(options.body));
     const transport = url.protocol === "https:" ? https : http;
     const request = transport.request(

@@ -5,7 +5,7 @@ import { Layout } from "../ui/chrome.tsx"
 import { SubmitButton } from "../ui/submit-button.tsx"
 
 export const meta: PageMeta = {
-  title: "Settings · Controller",
+  title: "Settings · Relink",
   robots: "noindex",
   styles: ["/site.css"],
 }
@@ -114,7 +114,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <section class="wl-card st-wide" id="apps" aria-labelledby="st-apps">
                 <CardHead id="st-apps" title="Connectors" index="03" />
                 <p>
-                  {"Connectors let Controller read and act in your own accounts. It always asks before anything that could change something, such as sending, creating or deleting. Disconnecting removes the sign-in from Composio, the service that holds it."}
+                  {"Connectors let Relink read and act in your own accounts. It always asks before anything that could change something, such as sending, creating or deleting. Disconnecting removes the sign-in from Composio, the service that holds it."}
                 </p>
                 {p.plan === "free" ? <p class="wl-note">{"Free includes a few connectors. Trial includes 25 popular connectors and can request others from the Console."}</p> : null}
                 {p.appsError ? <p class="auth-err">{"Could not load your apps right now."}</p> : null}
@@ -179,7 +179,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 {"A JSON file with your account details, your connected server, and every run we still hold (prompts, plans, steps and results)."}
               </p>
               <p>
-                <a class="btn btn-sm" href="/settings/export" download="controller-data.json">{"Download my data"}</a>
+                <a class="btn btn-sm" href="/settings/export" download="relink-data.json">{"Download my data"}</a>
               </p>
             </section>
 

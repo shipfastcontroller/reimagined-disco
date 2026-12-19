@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: controller
+    name: relink
     runtime: node
     plan: starter
     buildCommand: npm ci

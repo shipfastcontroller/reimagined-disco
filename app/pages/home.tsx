@@ -3,7 +3,7 @@ import type { PageMeta } from "../lib/page.ts"
 import { Console, type ConsoleViewer } from "../ui/console.tsx"
 
 export const meta: PageMeta = {
-  title: "Controller · Agents that research, build and deliver",
+  title: "Relink · Agents that research, build and deliver",
   description:
     "Describe a goal in plain language and an AI agent researches the web, runs code in a sandbox, drives a browser and uses your apps, step by step, while you watch.",
 }

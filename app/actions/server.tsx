@@ -471,6 +471,11 @@ export async function connectorRequest(context: { request: Request }) {
     return Response.json({ detail: "Enter a connector name up to 80 characters." }, { status: 400 })
   }
 
+  const requestInbox = process.env.CONNECTOR_REQUEST_EMAIL?.trim()
+  if (!requestInbox) {
+    return Response.json({ detail: "Connector requests aren't available right now." }, { status: 503 })
+  }
+
   const userKey = `user:${actor.id}`
   const ipKey = clientIp(context.request)
   if (
@@ -483,13 +488,13 @@ export async function connectorRequest(context: { request: Request }) {
   connectorRequestByIp.hit(ipKey)
 
   const sent = await sendMail({
-    to: process.env.CONNECTOR_REQUEST_EMAIL?.trim() || "JohnTheGuest12345@proton.me",
+    to: requestInbox,
     subject: "Trial connector request",
     html: mailLayout({
       heading: "New connector request",
       bodyHtml: `<p style="margin:0;font-size:15px;color:#333;">A trial user asked for a connector:</p>
         <p style="margin:10px 0 0;font-size:17px;font-weight:bold;color:#111;">${escapeHtml(name)}</p>`,
-      footer: "Sent by the Controller connector-request form.",
+      footer: "Sent by the Relink connector-request form.",
     }),
     text: `Requested connector: ${name}`,
   })
@@ -938,7 +943,7 @@ function chatAllowed(key: string) {
 
 const MAX_CONSOLE_CHAT = 2000
 
-const CHAT_SYSTEM = (discord: string, plan: string) => `You are Controller, the assistant inside the Controller Console. Controller carries out tasks for people: managing their Discord server (channels, roles, members, messages), running shell commands in a sandbox, searching and browsing the web, and calling HTTP APIs.
+const CHAT_SYSTEM = (discord: string, plan: string) => `You are Relink, the assistant inside the Relink Console. Relink carries out tasks for people: managing their Discord server (channels, roles, members, messages), running shell commands in a sandbox, searching and browsing the web, and calling HTTP APIs.
 Talk like a normal, concise assistant. Answer questions, explain things and help people work out what they want.
 When the person asks you to DO something that needs those tools, do it: put one concise, self-contained instruction in "task" and tell them in "reply" that you have started it. The run begins immediately, there is no plan to review and nothing to approve, and its progress appears right under your reply. If you first need something from them (a name, a target, a choice), ask in "reply" and set "task" to null. For questions, greetings and discussion, set "task" to null.
 Discord server: ${discord}.
@@ -1228,7 +1233,7 @@ export async function schedulesDelete(context: { request: Request }) {
   }
 }
 
-// Sandbox bridge endpoint (run-bridge.ts): a controller-call inside a run's box posts here.
+// Sandbox bridge endpoint (run-bridge.ts): a relink-call inside a run's box posts here.
 // Auth is the per-run HMAC token — no session, no Origin — and only read-only tools pass.
 export async function runBridgeTool(context: { request: Request }) {
   const body = await readJson(context.request)

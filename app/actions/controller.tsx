@@ -169,7 +169,7 @@ async function checkAccountPassword(user: SessionUser, password: string): Promis
 // Flash messages travel as short codes in the URL (?n=linked), never as text, so a crafted link can't put its own
 // words on the page.
 const NOTICES: Record<string, string> = {
-  linked: "Server connected. Controller will only act on that server.",
+  linked: "Server connected. Relink will only act on that server.",
   unlinked: "Server disconnected.",
   "history-deleted": "Your run history was deleted.",
   "app-removed": "App disconnected.",
@@ -728,7 +728,7 @@ export default createController(routes, {
       return new Response(JSON.stringify({ exportedAt: new Date().toISOString(), ...data, ...(connectedApps ? { connectedApps } : {}) }, null, 2), {
         headers: {
           "content-type": "application/json; charset=utf-8",
-          "content-disposition": 'attachment; filename="controller-data.json"',
+          "content-disposition": 'attachment; filename="relink-data.json"',
           "cache-control": "no-store",
         },
       })

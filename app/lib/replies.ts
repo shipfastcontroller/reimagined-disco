@@ -165,7 +165,7 @@ const RULES: ReplyRule[] = [
   {
     match: isOnly(/^(are you (a |an )?(ai|bot|robot|human|real|chatgpt|gpt|gemini|claude|llm|language model)|are you sentient|do you have feelings|are you alive)[\s!.,?]*$/),
     variants: () => [
-      "yeah, i'm an ai — specifically controller, your discord automation bot. what do you need done?",
+      "yeah, i'm an ai — specifically relink, your discord automation bot. what do you need done?",
       "ai through and through — no feelings, just tasks. what are we running?",
       "full ai, zero chill. i automate discord servers — that's the job.",
     ],
@@ -252,9 +252,9 @@ const RULES: ReplyRule[] = [
   {
     match: ask(/(who are you|what are you|your name|what'?s your name|introduce yourself)/),
     variants: (ctx) => [
-      `i'm controller — i run tasks on your discord server. channels, roles, messages, moderation, that kind of thing. you're on the ${ctx.plan} plan rn.`,
-      "controller. i automate discord stuff — create channels, manage roles, send messages, run shell commands in a sandbox, browse the web. what do you need?",
-      `hey, i'm controller. basically your discord server's autopilot — you describe a task and i plan it and run it. plan: ${ctx.plan}.`,
+      `i'm relink — i run tasks on your discord server. channels, roles, messages, moderation, that kind of thing. you're on the ${ctx.plan} plan rn.`,
+      "relink. i automate discord stuff — create channels, manage roles, send messages, run shell commands in a sandbox, browse the web. what do you need?",
+      `hey, i'm relink. basically your discord server's autopilot — you describe a task and i plan it and run it. plan: ${ctx.plan}.`,
     ],
   },
   {
@@ -288,7 +288,7 @@ const RULES: ReplyRule[] = [
           ],
   },
   {
-    match: ask(/(is (it|everything|the (site|app|service|server)) (down|up|broken|working|ok)|status\??$|what'?s? the status|check (the )?status|system status|site status|is controller (down|broken|working)|having (issues|problems)|not working|site is down)/),
+    match: ask(/(is (it|everything|the (site|app|service|server)) (down|up|broken|working|ok)|status\??$|what'?s? the status|check (the )?status|system status|site status|is relink (down|broken|working)|having (issues|problems)|not working|site is down)/),
     variants: () => [
       "i can check — the status frame at the bottom of the page shows live system health. if it says degraded, the model endpoint or db is having a moment.",
       "status page is in the footer of every page — or hit /api/public/status for the raw json. looks operational from here unless it says otherwise.",

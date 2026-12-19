@@ -25,13 +25,13 @@ export function mailLayout(opts: { heading: string; bodyHtml: string; footer?: s
   return `<!DOCTYPE html>
 <html><body style="margin:0;padding:0;background:#f4f4f2;font-family:Arial,Helvetica,sans-serif;">
   <div style="max-width:520px;margin:0 auto;padding:32px 16px;">
-    <div style="font-size:20px;font-weight:bold;color:#111;padding:0 4px 20px;">Controller</div>
+    <div style="font-size:20px;font-weight:bold;color:#111;padding:0 4px 20px;">Relink</div>
     <div style="background:#ffffff;border:1px solid #e4e4e0;border-radius:10px;padding:28px 24px;">
       <h1 style="margin:0 0 14px;font-size:19px;color:#111;">${opts.heading}</h1>
       ${opts.bodyHtml}
     </div>
     <p style="margin:18px 4px 0;font-size:12px;line-height:1.5;color:#8a8a85;">
-      ${escapeHtml(footer)}<br>Controller · you're receiving this because you have a Controller account.
+      ${escapeHtml(footer)}<br>Relink · you're receiving this because you have a Relink account.
     </p>
   </div>
 </body></html>`
@@ -53,7 +53,7 @@ export function mailConfigured() {
 export function assertMailConfigured() {
   const missing = ["MAILEROO_API_KEY", "MAILEROO_FROM"].filter((name) => !process.env[name]?.trim())
   if (missing.length) {
-    throw new Error(`${missing.join(" and ")} must be set: Controller sends verification and password-reset email through Maileroo and will not start without it.`)
+    throw new Error(`${missing.join(" and ")} must be set: Relink sends verification and password-reset email through Maileroo and will not start without it.`)
   }
   if (!process.env.MAILEROO_BACKUP_API_KEY?.trim() || !process.env.MAILEROO_BACKUP_FROM?.trim()) {
     console.warn("[mail] MAILEROO_BACKUP_API_KEY/MAILEROO_BACKUP_FROM not set — recipients outside the major providers will use the main sender.")

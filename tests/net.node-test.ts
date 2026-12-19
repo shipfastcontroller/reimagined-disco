@@ -107,29 +107,29 @@ describe("isCrossSiteWrite", () => {
   })
 
   it("allows a write from our own origin", () => {
-    assert.equal(post("/api/controller/chat", { origin: "https://app.test" }), false)
+    assert.equal(post("/api/relink/chat", { origin: "https://app.test" }), false)
   })
 
   it("blocks a write from another origin", () => {
-    assert.equal(post("/api/controller/chat", { origin: "https://evil.test" }), true)
+    assert.equal(post("/api/relink/chat", { origin: "https://evil.test" }), true)
   })
 
   it("blocks a malformed Origin", () => {
-    assert.equal(post("/api/controller/chat", { origin: "not a url" }), true)
+    assert.equal(post("/api/relink/chat", { origin: "not a url" }), true)
   })
 
   it("blocks writes the browser itself marks cross-site", () => {
-    assert.equal(post("/api/controller/chat", { "sec-fetch-site": "cross-site" }), true)
+    assert.equal(post("/api/relink/chat", { "sec-fetch-site": "cross-site" }), true)
   })
 
   it("allows scripts that use the bearer key", () => {
-    assert.equal(post("/api/controller/chat", { authorization: "Bearer x" }), false)
+    assert.equal(post("/api/relink/chat", { authorization: "Bearer x" }), false)
   })
 
   it("accepts the configured public URL and forwarded host", () => {
     process.env.APP_URL = "https://public.example"
-    assert.equal(post("/api/controller/chat", { origin: "https://public.example" }), false)
-    assert.equal(post("/api/controller/chat", { origin: "https://fwd.example", "x-forwarded-host": "fwd.example" }), false)
+    assert.equal(post("/api/relink/chat", { origin: "https://public.example" }), false)
+    assert.equal(post("/api/relink/chat", { origin: "https://fwd.example", "x-forwarded-host": "fwd.example" }), false)
   })
 
   it("covers the native form posts as well as the Console API", () => {
@@ -140,8 +140,8 @@ describe("isCrossSiteWrite", () => {
   })
 
   it("never blocks reads, and leaves other routes to their own checks", () => {
-    const get = new Request("https://app.test/api/controller/discord", { headers: { origin: "https://evil.test" } })
-    assert.equal(isCrossSiteWrite(get, "/api/controller/discord"), false)
+    const get = new Request("https://app.test/api/relink/discord", { headers: { origin: "https://evil.test" } })
+    assert.equal(isCrossSiteWrite(get, "/api/relink/discord"), false)
     assert.equal(post("/api/discord/interactions", { origin: "https://discord.com" }), false)
     assert.equal(post("/api/auth/sign-in/email", { origin: "https://evil.test" }), false)
   })

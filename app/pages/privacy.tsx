@@ -1,9 +1,9 @@
 import type { PageMeta } from "../lib/page.ts"
-import { ContactLine, Layout } from "../ui/chrome.tsx"
+import { Layout } from "../ui/chrome.tsx"
 
 export const meta: PageMeta = {
-  title: "Privacy Policy · Controller",
-  description: "What Controller collects, why, who it is shared with and how long it is kept.",
+  title: "Privacy Policy · Relink",
+  description: "What Relink collects, why, who it is shared with and how long it is kept.",
   styles: ["/site.css"],
 }
 
@@ -124,7 +124,7 @@ export function PrivacyPage() {
             and password-reset emails.
           </li>
           <li>
-            <b>Google Fonts.</b> Pages load the Geist, Geist Mono and Newsreader typefaces from Google Fonts, so Google receives your
+            <b>Google Fonts.</b> Pages load the Geist, Geist Mono and Bricolage Grotesque typefaces from Google Fonts, so Google receives your
             IP address and browser details when a page loads. Google handles that data under its own privacy policy.
           </li>
           <li>
@@ -200,8 +200,7 @@ export function PrivacyPage() {
           uploads, server connection and sign-in sessions, and removes connected-app authorizations from Composio;
           anything still running is cancelled first.
           You can also stop all Discord activity at any time by removing the bot from your server. For anything
-          Settings does not cover, contact us using the details below. Otherwise request history is removed
-          automatically after 30 days.
+          Settings does not cover, request history is removed automatically after 30 days.
         </p>
 
         <h2>Children</h2>
@@ -211,11 +210,6 @@ export function PrivacyPage() {
 
         <h2>Changes</h2>
         <p>If we change this policy, we will update the date above. Continued use after a change means you accept it.</p>
-
-        <h2>Contact</h2>
-        <p>
-          Questions about this policy: <ContactLine />
-        </p>
       </div>
     </Layout>
   )

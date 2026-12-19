@@ -5,7 +5,7 @@ import { SubmitButton } from "../ui/submit-button.tsx"
 import { Tour } from "../ui/tour.tsx"
 
 export const meta: PageMeta = {
-  title: "Welcome · Controller",
+  title: "Welcome · Relink",
   robots: "noindex",
   styles: ["/site.css"],
 }
@@ -53,12 +53,12 @@ export function WelcomePage(handle: Handle<WelcomePageProps>) {
     return (
       <>
         <main class="ob" data-tour-root="" data-tour-user={p.email}>
-          <h1 class="sr-only">{"Welcome to Controller"}</h1>
+          <h1 class="sr-only">{"Welcome to Relink"}</h1>
 
           <div class="ob-frame">
           <div class="ob-box">
             <div class="ob-head">
-              <span class="ob-brand">{"Controller"}</span>
+              <span class="ob-brand">{"Relink"}</span>
               <span class="ob-count" data-ob="count" />
             </div>
             <div class="ob-bar"><i data-ob="bar" /></div>
@@ -117,7 +117,7 @@ export function WelcomePage(handle: Handle<WelcomePageProps>) {
               </div>
               <div class="wl-panel" data-practice-panel="finished">
                 <p class="wl-panel-title">{"Finished"}</p>
-                <p>{"The steps ran. In a real run the channel would now be gone, and Controller would sum up what it did."}</p>
+                <p>{"The steps ran. In a real run the channel would now be gone, and Relink would sum up what it did."}</p>
                 <div class="wl-actions">
                   <button type="button" class="btn btn-sm" data-practice-act="idle">{"Try again"}</button>
                 </div>
@@ -156,7 +156,7 @@ export function WelcomePage(handle: Handle<WelcomePageProps>) {
             ) : (
               <>
                 <p class="wl-note">
-                  {"Discord only lets bots take actions on a server, so Controller runs as one — that's why this step needs a bot and the Manage Server permission."}
+                  {"Discord only lets bots take actions on a server, so Relink runs as one — that's why this step needs a bot and the Manage Server permission."}
                 </p>
                 <ol class="wl-steps">
                   <li>
@@ -197,7 +197,7 @@ export function WelcomePage(handle: Handle<WelcomePageProps>) {
               <summary>{"What about Gmail, Slack and other apps?"}</summary>
               <ul>
                 <li>
-                  {"Connecting an app like Gmail, Calendar, Slack or Notion opens that service's own sign-in page — you briefly leave Controller and come straight back. Controller never sees your password, and you can disconnect any time in Settings."}
+                  {"Connecting an app like Gmail, Calendar, Slack or Notion opens that service's own sign-in page — you briefly leave Relink and come straight back. Relink never sees your password, and you can disconnect any time in Settings."}
                 </li>
                 <li>{"You don't need to connect anything to start — Search and Computer work on their own."}</li>
               </ul>

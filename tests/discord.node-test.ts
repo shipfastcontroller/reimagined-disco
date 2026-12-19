@@ -291,7 +291,7 @@ describe("talking to Discord", () => {
     assert.match(calls[0].url, /\/channels\/555555555555555555\/messages$/)
     const body = JSON.parse(String(calls[0].init?.body))
     assert.deepEqual(body.allowed_mentions, { parse: [] })
-    assert.match(body.content, /linked to a Controller account/)
+    assert.match(body.content, /linked to a Relink account/)
   })
 
   it("announceLink does nothing without a valid channel", async () => {

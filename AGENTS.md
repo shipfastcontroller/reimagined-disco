@@ -1,4 +1,4 @@
-# Controller — unified Remix app
+# Relink — unified Remix app
 
 Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations, Artifacts, Connectors, Sessions, Usage) + agent backend
 (native Remix Request/Response routes under `app/actions/`).
@@ -12,8 +12,8 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
 ## Architecture
 
 - Routes/actions: `app/routes.ts` + `app/actions/controller.tsx` (pages/forms)
-  and `app/actions/server.tsx` (JSON API for the Console + bot, under `/api/controller/agent/*`,
-  plus `/api/public/status`, and `/api/controller/chat` for Console chat).
+  and `app/actions/server.tsx` (JSON API for the Console + bot, under `/api/relink/agent/*`,
+  plus `/api/public/status`, and `/api/relink/chat` for Console chat).
 - Pages: `app/pages/*`; client entries: `app/ui/*` (`console.tsx` overlay).
   Remix 3.3 navigation events (`rmx:navigation`, `event.finished`): `submit-button.tsx` shows pending UI on every form's
   submit button, and `nav-progress.tsx` (mounted in `Layout`) shows a top progress bar for any link, form or Back/Forward
@@ -34,7 +34,7 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
   only its SHA-256 in `session.token`. Emailed links (verify, reset, change email) are random tokens whose SHA-256 sits
   in `verification.identifier` as `<kind>:<userId>:<hash>`, single use (consumed with one `DELETE ... RETURNING`),
   one live link per kind per person; a reset also ends every session. Verify and change-email links land on
-  `GET /verify-email` (needs no session, so any browser works). `GET /api/controller/session` tells the Console who
+  `GET /verify-email` (needs no session, so any browser works). `GET /api/relink/session` tells the Console who
   is signed in (null = guest). `app/lib/app-config.ts` holds `authSecret()` (`AUTH_SECRET`, falling back to
   `BETTER_AUTH_SECRET`) and `appUrl()` (`APP_URL`, falling back to `BETTER_AUTH_URL`). Email verification is sent after
   plan selection (Maileroo, `app/lib/mail.ts`) and enforced on the Console address + API.
@@ -108,7 +108,7 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
   `app/lib/run-memory.ts`, not by the model. Destructive Discord tools and every
   `http_request` pause for approval (`awaiting_approval`, the pending approval and its token live in the `approval` jsonb).
 - Live progress (streaming): the runner publishes what a run is doing (`thinking`, `step_start`, `step_end`, `approval`,
-  `resumed`, `done`) to an in-process feed (`app/lib/run-events.ts`, no database); `GET /api/controller/agent/stream/:id`
+  `resumed`, `done`) to an in-process feed (`app/lib/run-events.ts`, no database); `GET /api/relink/agent/stream/:id`
   (`streamRun` in `actions/server.tsx`) forwards it as Server-Sent Events: an immediate `snapshot` read from the run row,
   then live events, a heartbeat every 15s (proxies drop silent connections) and a 10-minute cap after which the browser
   reconnects. It is only a faster way to hear about changes; the status endpoint stays the source of truth. `done` is sent
@@ -197,7 +197,7 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
 ## Env vars (see .env.example)
 
 `DATABASE_URL` (Prisma Postgres pooled string), `DB_POOL_MAX` (optional), `AUTH_SECRET`, `APP_URL` (the older `BETTER_AUTH_SECRET`/`BETTER_AUTH_URL` are still read when these are unset), `MAILEROO_API_KEY`, `MAILEROO_FROM`, `MODEL` (`modal` default, or `gemini`), `RAILWAY_TOKEN` (project token for the sandbox environment), `MODAL_LLM_URL` (required when `MODEL=modal`), `MODAL_LLM_TIMEOUT_MS`, `MODAL_LLM_JSON_MODE`, `GEMINI_API_KEY` + `GEMINI_MODEL` (required when `MODEL=gemini`), `STEEL_API_KEY`,
-`DISCORD_TOKEN`, `DISCORD_APP_ID`, `DISCORD_APP_PUBLIC_KEY`, optional `DISCORD_GUILD_ID` (bearer API key only), optional `AGENT_API_KEY`, optional `CONNECTOR_REQUEST_EMAIL` (where Trial "request a connector" emails go; unset = built-in inbox), optional `COMPOSIO_API_KEY` (turns on connected apps; unset = the feature is invisible) + `COMPOSIO_TOOLKITS` (Trial scope: unset or `*` = curated 25 connectors; a comma list can narrow but not expand access) + `COMPOSIO_FREE_TOOLKITS` (Free scope: comma slugs, default gmail,googlecalendar,googledrive,notion; `""` = no free access), `YDC_API_KEY` (You.com: web search for all plans and Trial/operator deep research), `PORT`, `NODE_ENV`.
+`DISCORD_TOKEN`, `DISCORD_APP_ID`, `DISCORD_APP_PUBLIC_KEY`, optional `DISCORD_GUILD_ID` (bearer API key only), optional `AGENT_API_KEY`, optional `CONNECTOR_REQUEST_EMAIL` (where Trial "request a connector" emails go; unset = connector requests are disabled), optional `COMPOSIO_API_KEY` (turns on connected apps; unset = the feature is invisible) + `COMPOSIO_TOOLKITS` (Trial scope: unset or `*` = curated 25 connectors; a comma list can narrow but not expand access) + `COMPOSIO_FREE_TOOLKITS` (Free scope: comma slugs, default gmail,googlecalendar,googledrive,notion; `""` = no free access), `YDC_API_KEY` (You.com: web search for all plans and Trial/operator deep research), `PORT`, `NODE_ENV`.
 
 Deploy: `render.yaml` (Render web service, `npm ci` / `npm start`; health check is `/healthz`, which does
 not query the database because Prisma Postgres bills per query).
@@ -213,12 +213,12 @@ not query the database because Prisma Postgres bills per query).
 - Console (`app/ui/console.tsx`, full-page workspace, styles in `public/console.css` scoped under `.cx`):
   - Two modes, `Mode = "search" | "computer"`: **Search** (conversations that can also start runs) and
     **Computer** (conversational sandboxed compute tasks — code, files, web search; browser/research/subagents off).
-    The open conversation is saved server-side for signed-in people (`chat_sessions`, `/api/controller/chats`,
+    The open conversation is saved server-side for signed-in people (`chat_sessions`, `/api/relink/chats`,
     30-day purge) and mirrored in `localStorage` (`console_chat_v1` + `console_chat_id_v1`/`console_chat_owner_v1`).
-  - Views besides home: **Automations** (scheduled runs, `/api/controller/schedules`), **Artifacts** (files runs created
-    plus attached uploads; search/filter/sort), **Connectors** (`pluginsView`, backed by `/api/controller/connectors`,
+  - Views besides home: **Automations** (scheduled runs, `/api/relink/schedules`), **Artifacts** (files runs created
+    plus attached uploads; search/filter/sort), **Connectors** (`pluginsView`, backed by `/api/relink/connectors`,
     popular ones first, request-a-connector when the plan allows). The sidebar also lists **Sessions** — saved
-    conversations (`kind: "chat"`, opened via `openChatSession`) and runs (`/api/controller/sessions`,
+    conversations (`kind: "chat"`, opened via `openChatSession`) and runs (`/api/relink/sessions`,
     rename/delete; deleting a chat also deletes the runs its messages reference).
   - **Runs start immediately.** Search and Computer both post into the conversation and call `startGoal` →
     `/agent/preview` → `executePlan` with no plan card and no Run button; the run is marked `from: "chat"` +
@@ -236,7 +236,7 @@ not query the database because Prisma Postgres bills per query).
 ## Guests (no account)
 - `/` renders for everyone; signed-in people go through the plan / verify / onboarding gates (`home` in `controller.tsx`),
   guests just get the page. The Console opens itself on `/` (`location.pathname === "/"` in `console.tsx`).
-- A guest (no session, no bearer key) can only use `POST /api/controller/chat` (`guestChat` in `actions/server.tsx`): talk
+- A guest (no session, no bearer key) can only use `POST /api/relink/chat` (`guestChat` in `actions/server.tsx`): talk
   only, `task` is always null, no teammate/proactive. Everything else stays 401.
 - Limit: `GUEST_MESSAGES` = 5 per 24 h (`app/lib/guest.ts`, pure and unit-tested in `tests/guest.test.ts`). The count lives in
   `guest_chats` (`guestHit` in `db.ts`, one atomic upsert, purged hourly) under keyed HMAC keys — never a raw IP or id.
@@ -247,13 +247,13 @@ not query the database because Prisma Postgres bills per query).
   last free message. Privacy Policy section `#cookies`, docs, announcements and `knowledge.ts` describe this; keep them in step.
 
 ## Site theme and public pages
-- One light theme everywhere: warm off-white `#fcfcf9`, deep teal ink `#13343b`, teal accent `#1b7f87`, dark buttons
-  `#262626`, Newsreader (serif) for headings, Geist / Geist Mono for the rest. The Console defines it as `--cx-*` in
+- One light theme everywhere: lavender-white `#f6f5ff`, deep indigo ink `#161338`, violet accent `#5b45e0`, dark buttons
+  `#1e1b4b`, Bricolage Grotesque for headings, Geist / Geist Mono for the rest. The Console defines it as `--cx-*` in
   `console.css`; the website defines the same values as `--canvas/--ink/--accent/...` in `public/base.css` and
   `public/modal.css`. **`modal.css` is the site's theme layer** (loaded after `base.css` and the page's own stylesheet,
   before `console.css`); it holds the one-column shell, top bar, hero, rounded cards/buttons/inputs, auth, plan,
   settings and onboarding skins. Change colours there (or in the tokens at the top), not per page.
-- Fonts load in `app/actions/document.tsx` (Google Fonts: Geist, Geist Mono, Newsreader). The Privacy Policy names all
+- Fonts load in `app/actions/document.tsx` (Google Fonts: Geist, Geist Mono, Bricolage Grotesque). The Privacy Policy names all
   three; add a typeface → update `privacy.tsx`.
 - Pages (`app/pages/*`) must describe the CURRENT product. When the Console, plans, tools, limits or safety behaviour
   change, update `docs.tsx`, `about.tsx`, `home.tsx`, `plan.tsx`, `announcements.tsx`, `privacy.tsx`, `terms.tsx`,
@@ -277,7 +277,7 @@ not query the database because Prisma Postgres bills per query).
 - `http_request` resolves DNS and re-checks every redirect hop against private ranges; `discord_send_message` sends
   `allowed_mentions: {parse: []}`.
 - Rate limits use `clientIp()` (`app/lib/net.ts`), never the first `X-Forwarded-For` entry. JSON bodies are capped
-  (`readLimitedText`). State-changing `/api/controller/*` calls must be same-origin (router.ts).
+  (`readLimitedText`). State-changing `/api/relink/*` calls must be same-origin (router.ts).
 
 ## Tests
 - `npm test` runs `remix test --type server` over `tests/**/*.test.ts` (`remix/test` + `remix/assert`), then Node's built-in runner over

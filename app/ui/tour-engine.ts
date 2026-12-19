@@ -30,7 +30,7 @@ export function startTour(): () => void {
   const part = <T extends HTMLElement = HTMLElement>(selector: string) => root()?.querySelector<T>(selector) ?? null
 
   function load(guide: HTMLElement) {
-    const wanted = `controller-tour:${guide.dataset.tourUser ?? ""}`
+    const wanted = `relink-tour:${guide.dataset.tourUser ?? ""}`
     if (state && wanted === key) return state
     key = wanted
     state = { step: "", practice: "idle", picks: [], wrong: [] }

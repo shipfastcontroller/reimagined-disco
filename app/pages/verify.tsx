@@ -6,7 +6,7 @@ import { CONSOLE_PATH } from "../ui/paths.ts"
 import { VerificationPoll } from "../ui/verification-poll.tsx"
 
 export const meta: PageMeta = {
-  title: "Verify your email · Controller",
+  title: "Verify your email · Relink",
   robots: "noindex",
   styles: ["/site.css"],
 }
@@ -25,9 +25,9 @@ export function VerifyPage(handle: Handle<VerifyPageProps>) {
         <section class="auth-hero">
           <a class="auth-brand" href="/">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M2.5 5h19L12 20.5z" fill="currentColor" />
+              <path d="M4.7 5H19.3Q21.5 5 20.35 6.876L13.15 18.624Q12 20.5 10.85 18.624L3.65 6.876Q2.5 5 4.7 5ZM12 7.8a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8Z" fill="currentColor" fill-rule="evenodd" />
             </svg>
-            Controller
+            Relink
           </a>
           <h1>
             {"THE FUTURE"}
@@ -44,7 +44,7 @@ export function VerifyPage(handle: Handle<VerifyPageProps>) {
             {email ? `We sent a verification link to ${email}. Click it to unlock your Console.` : "We sent you a verification link. Click it to unlock your Console."}
           </p>
           {sent ? <p class="auth-ok">{"Verification email sent — check your inbox."}</p> : null}
-          <p class="auth-alt">{"Can't find it? Check your spam or junk folder — the link is from Controller."}</p>
+          <p class="auth-alt">{"Can't find it? Check your spam or junk folder — the link is from Relink."}</p>
           <VerificationPoll />
           {error ? <p class="auth-err">{error}</p> : null}
           <form method="post" action="/verify">

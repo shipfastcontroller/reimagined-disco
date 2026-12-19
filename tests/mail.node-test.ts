@@ -21,7 +21,7 @@ describe("escapeHtml", () => {
 describe("sending mail through Maileroo", () => {
   beforeEach(() => {
     process.env.MAILEROO_API_KEY = "key"
-    process.env.MAILEROO_FROM = "Controller <hello@example.com>"
+    process.env.MAILEROO_FROM = "Relink <hello@example.com>"
   })
   afterEach(() => {
     mock.restoreAll()
@@ -49,7 +49,7 @@ describe("sending mail through Maileroo", () => {
     assert.equal(calls[0].url, "https://smtp.maileroo.com/api/v2/emails")
     assert.equal((calls[0].init.headers as Record<string, string>)["X-Api-Key"], "key")
     const body = JSON.parse(String(calls[0].init.body))
-    assert.deepEqual(body.from, { address: "hello@example.com", display_name: "Controller" })
+    assert.deepEqual(body.from, { address: "hello@example.com", display_name: "Relink" })
     assert.deepEqual(body.to, { address: "a@b.test" })
     assert.equal(body.html, "<p>Hello</p>")
     assert.equal(body.plain, "Hello")
@@ -177,7 +177,7 @@ describe("assertMailConfigured (startup check)", () => {
 
   it("passes when both settings exist", () => {
     process.env.MAILEROO_API_KEY = "key"
-    process.env.MAILEROO_FROM = "Controller <hello@example.com>"
+    process.env.MAILEROO_FROM = "Relink <hello@example.com>"
     assert.doesNotThrow(() => assertMailConfigured())
   })
 

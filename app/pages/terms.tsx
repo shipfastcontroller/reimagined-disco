@@ -1,9 +1,9 @@
 import type { PageMeta } from "../lib/page.ts"
-import { ContactLine, Layout } from "../ui/chrome.tsx"
+import { Layout } from "../ui/chrome.tsx"
 
 export const meta: PageMeta = {
-  title: "Terms of Service · Controller",
-  description: "The rules for using Controller.",
+  title: "Terms of Service · Relink",
+  description: "The rules for using Relink.",
   styles: ["/site.css"],
 }
 
@@ -102,11 +102,6 @@ export function TermsPage() {
         <p>
           We may update these terms. If we do, we will change the date above, and continued use means you accept the new
           terms.
-        </p>
-
-        <h2>Contact</h2>
-        <p>
-          Questions about these terms: <ContactLine />
         </p>
       </div>
     </Layout>

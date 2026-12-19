@@ -2,8 +2,8 @@ import type { PageMeta } from "../lib/page.ts"
 import { Layout } from "../ui/chrome.tsx"
 
 export const meta: PageMeta = {
-  title: "Announcements · Controller",
-  description: "What's new in Controller — shipped changes and how your data is handled.",
+  title: "Announcements · Relink",
+  description: "What's new in Relink — shipped changes and how your data is handled.",
   styles: ["/site.css"],
 }
 
@@ -34,11 +34,11 @@ export function AnnouncementsPage() {
         </p>
 
         <h2>
-          A third-party AI provider now powers part of Controller <span class="ann-tag">Live</span>
+          A third-party AI provider now powers part of Relink <span class="ann-tag">Live</span>
         </h2>
         <p class="updated">December 2026</p>
         <p>
-          Controller's own model has reached what a small self-hosted model can reliably do, so some agent requests are
+          Relink's own model has reached what a small self-hosted model can reliably do, so some agent requests are
           now processed by a third-party AI provider. Exactly what is sent, and to whom, is documented in the{" "}
           <a href="/privacy">Privacy Policy</a> under "Agent model".
         </p>
@@ -110,7 +110,7 @@ export function AnnouncementsPage() {
         </p>
 
         <h2>
-          Controller is live <span class="ann-tag">Live</span>
+          Relink is live <span class="ann-tag">Live</span>
         </h2>
         <p class="updated">December 2026</p>
         <p>

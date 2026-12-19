@@ -53,7 +53,7 @@ export function subagentBrief(planPrompt: string, calls: AgentToolCall[]): strin
     .map((c) => `${c.tool} — ${c.label} — ${JSON.stringify(c.arguments)}`)
     .join("\n");
   return [
-    "You are a subagent inside a Controller run. The main agent handed you one research job.",
+    "You are a subagent inside a Relink run. The main agent handed you one research job.",
     "",
     `Overall goal: ${planPrompt}`,
     "",
@@ -70,7 +70,7 @@ export function subagentBrief(planPrompt: string, calls: AgentToolCall[]): strin
 // the instruction is a self-contained research brief, not pre-resolved calls.
 export function subagentDelegateBrief(planPrompt: string, instruction: string): string {
   return [
-    "You are a subagent inside a Controller run. The main agent handed you one research job.",
+    "You are a subagent inside a Relink run. The main agent handed you one research job.",
     "",
     `Overall goal: ${planPrompt}`,
     "",

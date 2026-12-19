@@ -1,10 +1,10 @@
 import type { PageMeta } from "../lib/page.ts"
-import { CONSOLE, ContactLine, Layout, PREFETCH } from "../ui/chrome.tsx"
+import { CONSOLE, Layout, PREFETCH } from "../ui/chrome.tsx"
 import { CONSOLE_PATH } from "../ui/paths.ts"
 
 export const meta: PageMeta = {
-  title: "About · Controller",
-  description: "Why I built Controller, what I put first, and what comes next.",
+  title: "About · Relink",
+  description: "Why I built Relink, what I put first, and what comes next.",
   styles: ["/site.css"],
 }
 
@@ -13,7 +13,7 @@ export function AboutPage() {
     <Layout>
       <div class="page">
         <h1>About</h1>
-        <p class="lead">Why I built Controller, what I put first, and what comes next.</p>
+        <p class="lead">Why I built Relink, what I put first, and what comes next.</p>
         <div class="cta">
           <a class="btn btn-primary" href={CONSOLE_PATH} {...CONSOLE}>Open Console</a>
           <a class="btn" href="/docs" {...PREFETCH}>Read the docs</a>
@@ -28,13 +28,10 @@ export function AboutPage() {
           the steps shown as they happen.
         </p>
         <p>
-          Controller is that. <strong>Computer</strong> is the heart of it: a sandboxed machine you give tasks to,
+          Relink is that. <strong>Computer</strong> is the heart of it: a sandboxed machine you give tasks to,
           metered in compute credits so you always see what a task costs. Search covers questions and quick actions,
           Automations run work on a schedule, and connected apps — including Discord, for the servers you link — are
           tools the agent can use along the way.
-        </p>
-        <p>
-          I'm Allen, the independent developer behind Controller. You can reach me at <ContactLine />.
         </p>
 
         <h2>Safety comes first</h2>
@@ -62,7 +59,7 @@ export function AboutPage() {
 
         <h2>What’s next</h2>
         <p>
-          Controller is live, including Computer, Automations, Artifacts, connected apps, research tools and scheduled
+          Relink is live, including Computer, Automations, Artifacts, connected apps, research tools and scheduled
           runs. The ongoing focus is reliability: making the agent safer, clearer and more predictable as it works.
         </p>
       </div>

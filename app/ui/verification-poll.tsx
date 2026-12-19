@@ -26,7 +26,7 @@ export const VerificationPoll = clientEntry(import.meta.url, function Verificati
           if (checking || stopped || document.visibilityState === "hidden") return
           checking = true
           try {
-            const response = await fetch("/api/controller/verification-status", {
+            const response = await fetch("/api/relink/verification-status", {
               cache: "no-store",
               headers: { Accept: "application/json" },
             })

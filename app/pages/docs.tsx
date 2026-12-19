@@ -1,11 +1,11 @@
 import type { PageMeta } from "../lib/page.ts"
-import { ContactLine, Layout } from "../ui/chrome.tsx"
+import { Layout } from "../ui/chrome.tsx"
 import { DocSpy } from "../ui/doc-spy.tsx"
 
 export const meta: PageMeta = {
-  title: "Docs · Controller",
+  title: "Docs · Relink",
   description:
-    "How to use Controller: the Console (Search, Computer, Automations, Artifacts, Connectors and Sessions), plans, compute credits, request statuses, safety and how requests run under the hood.",
+    "How to use Relink: the Console (Search, Computer, Automations, Artifacts, Connectors and Sessions), plans, compute credits, request statuses, safety and how requests run under the hood.",
   styles: ["/site.css"],
 }
 
@@ -28,7 +28,7 @@ export function DocsPage() {
     <Layout>
       <div class="page">
         <h1>Docs</h1>
-        <p class="lead">How to use Controller, what your agent does with a goal, and what every status means.</p>
+        <p class="lead">How to use Relink, what your agent does with a goal, and what every status means.</p>
         <ul class="toc">
           {SECTIONS.map(([id, title]) => (
             <li key={id}>
@@ -49,7 +49,7 @@ export function DocsPage() {
           sends you. Then describe what you want and the run starts straight away.
         </p>
         <p>To limit abuse, no more than three accounts may be created from the same network in any 24-hour period.</p>
-        <p>If you need help, ask in Search. It can answer questions about Controller and your setup.</p>
+        <p>If you need help, ask in Search. It can answer questions about Relink and your setup.</p>
         <p>
           You can try Search without an account: the Console opens as soon as you visit, asks you to accept or reject
           cookies, and then lets you send 5 messages. Guests can talk but not run tasks; create a free account to keep
@@ -151,7 +151,7 @@ export function DocsPage() {
         </p>
         <p>
           A run can also return downloadable UTF-8 text files created in Code. Ask it to create a file and export it
-          with <code>controller-export path/to/file</code>; each run can return up to five files, 1 MB each. Outputs
+          with <code>relink-export path/to/file</code>; each run can return up to five files, 1 MB each. Outputs
           are listed under Artifacts, stay with the request and are removed when you delete its history or after 30 days.
         </p>
 
@@ -255,7 +255,7 @@ export function DocsPage() {
 
         <h2 id="support">Support</h2>
         <p>
-          For product or account questions, contact Allen at <ContactLine />.
+          For product or account questions, ask in Search from the Console.
         </p>
       </div>
 
@@ -294,9 +294,9 @@ export function DocsPage() {
           </div>
         </details>
         <details>
-          <summary>Is Controller affiliated with Discord?</summary>
+          <summary>Is Relink affiliated with Discord?</summary>
           <div class="ans">
-            <p>No. Controller is an independent product and is not affiliated with or endorsed by Discord Inc.</p>
+            <p>No. Relink is an independent product and is not affiliated with or endorsed by Discord Inc.</p>
           </div>
         </details>
       </div>
