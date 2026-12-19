@@ -1,12 +1,13 @@
-import type { Sandbox as ModalSandbox } from "modal"
-
 import {
-  modalCreateSandbox,
-  modalExec,
-  modalFindRunning,
-  modalTerminate,
-  modalWriteFile,
-} from "./box-modal.ts"
+  isRailwayInfraError,
+  railwayConfigured,
+  railwayCreateSandbox,
+  railwayExec,
+  railwayFindRunning,
+  railwayTerminate,
+  railwayWriteFile,
+  type RailwayBox,
+} from "./box-railway.ts"
 import { addSandboxSeconds } from "./db.ts"
 import { kvDel, kvGet, kvSet } from "./store.ts"
 import { creditBalances, debitCredits } from "./credits.ts"
@@ -14,8 +15,6 @@ import type { PlanKind } from "./tier.ts"
 
 const STEP_TIMEOUT_MS = 120_000
 const BOX_KEY = (runId: string) => `box:${runId}`
-// The whole run id: a short prefix could collide with another run's sandbox and attach to it.
-const BOX_NAME = (runId: string) => `run-${runId}`
 
 export interface BoxRunResult {
   ok: boolean
@@ -24,46 +23,16 @@ export interface BoxRunResult {
 
 interface RunBox {
   id: string
-  name: string
-  sandbox: ModalSandbox
+  sandbox: RailwayBox
   // True when this run had a sandbox earlier that was taken away, so files from earlier commands are gone.
   reset: boolean
 }
 
 const hadBox = new Set<string>()
 
-// Free-plan boxes can only reach package registries and common code hosts. Each entry is a domain suffix,
-// so subdomains (for example objects.githubusercontent.com) match too. Extra suffixes can be added without
-// a deploy through FREE_BOX_ALLOWED_DOMAINS (comma-separated).
-const FREE_EGRESS_SUFFIXES = [
-  "npmjs.org",
-  "npmjs.com",
-  "nodejs.org",
-  "github.com",
-  "githubusercontent.com",
-  "pypi.org",
-  "pythonhosted.org",
-  "debian.org",
-  "ubuntu.com",
-]
-
-const extraEgress = (process.env.FREE_BOX_ALLOWED_DOMAINS ?? "")
-  .split(",")
-  .map((d) => d.trim().toLowerCase())
-  .filter(Boolean)
-
-// The sandbox bridge (run-bridge.ts) needs free boxes to reach this app's own host —
-// the only non-registry destination they get besides the env-configured extras.
-const appHost = (() => {
-  try {
-    return new URL(process.env.BETTER_AUTH_URL ?? "").hostname.toLowerCase()
-  } catch {
-    return ""
-  }
-})()
-
 interface BoxOptions {
-  // Locks outbound traffic down to package registries and code hosts (Free plan).
+  // Reserved for plan-specific sandbox settings. Railway sandboxes cannot filter outbound traffic by domain, so the
+  // Free plan's registry-only egress allowlist is not enforced (see AGENTS.md).
   restrictEgress?: boolean
 }
 
@@ -74,7 +43,8 @@ const clip = (s: string, max = 6000) => (s.length > max ? s.slice(0, max) + "…
 // is the problem when it is not.
 function boxInfraError(error: unknown): boolean {
   const msg = String((error as Error)?.message ?? error)
-  return /RESOURCE_EXHAUSTED|spend limit|UNAVAILABLE|DEADLINE_EXCEEDED|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|fetch failed|network error/i.test(msg)
+  if (isRailwayInfraError(error)) return true
+  return /RAILWAY_TOKEN|Too many sandboxes|sandbox(es)? .*(limit|cap)|usage limit|spend limit|RESOURCE_EXHAUSTED|UNAVAILABLE|DEADLINE_EXCEEDED|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|fetch failed|network error/i.test(msg)
 }
 
 const BOX_UNAVAILABLE =
@@ -82,37 +52,44 @@ const BOX_UNAVAILABLE =
   "(a capacity or spend limit on our side, NOT the person's compute credits; their balance is fine). " +
   "Tell the user the computer is temporarily unavailable and to try again later, and continue the task without the shell if you can."
 
-// One persistent sandbox per run, used by the sandbox_exec tool. Modal creates sandboxes in ~0.1s, so the sandbox
-// name (also stored in Postgres) plus a fromName lookup covers both re-attaching after a restart and re-attaching
-// after Modal's idle timeout reaped the box. The box holds no secrets. The network allowlist is fixed when the box
-// is first created.
-async function getOrCreateBox(runId: string, opts?: BoxOptions): Promise<RunBox> {
-  const name = BOX_NAME(runId)
+// One persistent sandbox per run, used by the sandbox_exec tool. Railway assigns the sandbox id, so it is stored in
+// Postgres (goal_kv): that is how a restarted process re-attaches to the run's box. When the id is stored but the box
+// is gone (Railway's idle timeout destroyed it), a new one is created and the caller is told files were lost. The box
+// holds no secrets and is created ISOLATED, with no route to this app's private network.
+async function createOrAttachBox(runId: string): Promise<RunBox> {
+  if (!railwayConfigured()) throw new Error("RAILWAY_TOKEN is not set")
   const stored = await kvGet<string>(BOX_KEY(runId))
-  const lookup = stored ?? name
-  const existing = await modalFindRunning(lookup)
-  if (existing) {
-    hadBox.add(runId)
-    return { id: existing.sandboxId, name: lookup, sandbox: existing, reset: false }
+  if (stored) {
+    const existing = await railwayFindRunning(stored)
+    if (existing) {
+      hadBox.add(runId)
+      return { id: existing.id, sandbox: existing, reset: false }
+    }
   }
 
-  const reset = hadBox.has(runId)
-  const sandbox = await modalCreateSandbox(name, {
-    allowlist: opts?.restrictEgress
-      ? [...FREE_EGRESS_SUFFIXES, ...extraEgress, ...(appHost ? [appHost] : [])]
-      : undefined,
-    runTag: runId.slice(0, 8),
-  })
+  const reset = Boolean(stored) || hadBox.has(runId)
+  const sandbox = await railwayCreateSandbox()
   hadBox.add(runId)
-  // The stored name equals BOX_NAME(runId), so this is only a lookup hint — expiring it is safe
-  // (an expired row falls back to the same deterministic name) and keeps goal_kv bounded.
-  await kvSet(BOX_KEY(runId), name, { ex: 7 * 24 * 60 * 60 })
-  return { id: sandbox.sandboxId, name, sandbox, reset }
+  // Expiring the row is safe (a new box is made on the next command) and keeps goal_kv bounded.
+  await kvSet(BOX_KEY(runId), sandbox.id, { ex: 7 * 24 * 60 * 60 })
+  return { id: sandbox.id, sandbox, reset }
+}
+
+// Concurrent callers for one run (the eager warm-up and the first command) share one creation: without this each
+// would create its own sandbox, since a Railway sandbox has no caller-chosen name to collide on.
+const pending = new Map<string, Promise<RunBox>>()
+function getOrCreateBox(runId: string, _opts?: BoxOptions): Promise<RunBox> {
+  let inflight = pending.get(runId)
+  if (!inflight) {
+    inflight = createOrAttachBox(runId).finally(() => pending.delete(runId))
+    pending.set(runId, inflight)
+  }
+  return inflight
 }
 
 async function runBoxCommand(box: RunBox, command: string, timeoutMs = STEP_TIMEOUT_MS): Promise<BoxRunResult> {
   try {
-    const out = await modalExec(box.sandbox, command, timeoutMs)
+    const out = await railwayExec(box.sandbox, command, timeoutMs)
     return { ok: out.ok, output: clip(out.output || (out.ok ? "" : "Command failed.")) }
   } catch (error) {
     return { ok: false, output: boxInfraError(error) ? BOX_UNAVAILABLE : clip(String((error as Error)?.message ?? error), 2000) }
@@ -120,10 +97,10 @@ async function runBoxCommand(box: RunBox, command: string, timeoutMs = STEP_TIME
 }
 
 async function deleteRunBox(runId: string) {
-  const name = await kvGet<string>(BOX_KEY(runId))
-  if (!name) return
+  const id = await kvGet<string>(BOX_KEY(runId))
+  if (!id) return
   await kvDel(BOX_KEY(runId)).catch(() => {})
-  await modalTerminate(name)
+  await railwayTerminate(id)
 }
 
 // Runs one shell command for a run: refuses it when the person's compute credits are used up, runs the command
@@ -187,7 +164,7 @@ export async function putFilesInBox(
   const box = await getOrCreateBox(runId, opts)
   const written: string[] = []
   for (const file of files) {
-    if (await modalWriteFile(box.sandbox, file.path, file.content).catch(() => false)) written.push(file.path)
+    if (await railwayWriteFile(box.sandbox, file.path, file.content).catch(() => false)) written.push(file.path)
   }
   return written
 }
@@ -199,7 +176,7 @@ export async function endRunBox(runId: string) {
 }
 
 // Eagerly create the run's sandbox at run start so the first sandbox_exec finds a warm box instead of paying
-// create latency. Modal reaps it after its idle timeout if the run never touches the shell.
+// create latency. Railway destroys it after its idle timeout if the run never touches the shell.
 export async function warmRunBox(runId: string, opts?: BoxOptions) {
   try {
     await getOrCreateBox(runId, opts)
