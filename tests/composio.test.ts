@@ -102,7 +102,7 @@ describe("connected apps in the rest of the rules", () => {
     const guide = agentToolGuide({ plan: "full", without: ["sandbox_browse"] })
     assert.ok(guide.includes("- sandbox_web_search: search the current public web"))
     assert.ok(guide.includes("works independently of sandbox_browse"))
-    assert.ok(guide.includes("- sandbox_research: deep web research through Parallel's task API"))
+    assert.ok(guide.includes("- sandbox_research: deep web research through the You.com Research API"))
     assert.equal(guide.includes("- sandbox_browse:"), false)
   })
 })

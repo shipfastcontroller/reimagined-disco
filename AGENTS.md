@@ -89,13 +89,12 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
   (`agentToolGuide({ plan })` in `agent-tools.ts`) is built per plan: Free runs
   never see `PREMIUM_TOOLS` (`sandbox_browse`, `sandbox_research`) in the prompt
   at all — preview/runner checks remain the enforcement layer underneath.
-  `sandbox_web_search` is a paid API only — no scraping, no fallback: Trial/operator queries go to
-  Exa (`EXA_API_KEY`, type auto) and Free queries to Parallel (`PARALLEL_API_KEY`, mode fast), each
-  plan falling back to the other's key when its own is unset; with neither key the tool reports
-  itself unconfigured.
-  `sandbox_research` (Trial/operator only, in `PREMIUM_TOOLS`) is Parallel's Task API deep research
-  on the same `PARALLEL_API_KEY`: one objective in, a cited markdown report out (processor tier via
-  `PARALLEL_TASK_PROCESSOR`, default `base`; the result call blocks up to 240s). It is deliberately
+  `sandbox_web_search` is a paid API only — no scraping, no fallback: every plan's queries go to
+  You.com's Web Search API (`YDC_API_KEY`, `POST https://ydc-index.io/v1/search`, 5 results); with the key
+  unset the tool reports itself unconfigured.
+  `sandbox_research` (Trial/operator only, in `PREMIUM_TOOLS`) is You.com's Research API
+  (`POST https://api.you.com/v1/research`, `research_effort: "deep"`) on the same `YDC_API_KEY`: one objective in, a
+  cited markdown report out (one blocking call, 240s timeout). It is deliberately
   NOT in `PARALLEL_SAFE_TOOLS`/`HELPER_TOOLS`, so helpers never spawn multi-minute paid calls.
   Run memory (todos/scratchpad) is derived server-side in
   `app/lib/run-memory.ts`, not by the model. Destructive Discord tools and every
@@ -190,7 +189,7 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
 ## Env vars (see .env.example)
 
 `DATABASE_URL` (Prisma Postgres pooled string), `DB_POOL_MAX` (optional), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_API_KEY` (optional, infra dashboard), `MAILEROO_API_KEY`, `MAILEROO_FROM`, `MODEL` (`modal` default, or `gemini`), `RAILWAY_TOKEN` (project token for the sandbox environment), `MODAL_LLM_URL` (required when `MODEL=modal`), `MODAL_LLM_TIMEOUT_MS`, `MODAL_LLM_JSON_MODE`, `GEMINI_API_KEY` + `GEMINI_MODEL` (required when `MODEL=gemini`), `STEEL_API_KEY`,
-`DISCORD_TOKEN`, `DISCORD_APP_ID`, `DISCORD_APP_PUBLIC_KEY`, optional `DISCORD_GUILD_ID` (bearer API key only), optional `AGENT_API_KEY`, optional `CONNECTOR_REQUEST_EMAIL` (where Trial "request a connector" emails go; unset = built-in inbox), optional `COMPOSIO_API_KEY` (turns on connected apps; unset = the feature is invisible) + `COMPOSIO_TOOLKITS` (Trial scope: unset or `*` = curated 25 connectors; a comma list can narrow but not expand access) + `COMPOSIO_FREE_TOOLKITS` (Free scope: comma slugs, default gmail,googlecalendar,googledrive,notion; `""` = no free access), `EXA_API_KEY` (Trial/operator web search) + `PARALLEL_API_KEY` (Free web search; each plan uses the other key when its own is unset), `PORT`, `NODE_ENV`.
+`DISCORD_TOKEN`, `DISCORD_APP_ID`, `DISCORD_APP_PUBLIC_KEY`, optional `DISCORD_GUILD_ID` (bearer API key only), optional `AGENT_API_KEY`, optional `CONNECTOR_REQUEST_EMAIL` (where Trial "request a connector" emails go; unset = built-in inbox), optional `COMPOSIO_API_KEY` (turns on connected apps; unset = the feature is invisible) + `COMPOSIO_TOOLKITS` (Trial scope: unset or `*` = curated 25 connectors; a comma list can narrow but not expand access) + `COMPOSIO_FREE_TOOLKITS` (Free scope: comma slugs, default gmail,googlecalendar,googledrive,notion; `""` = no free access), `YDC_API_KEY` (You.com: web search for all plans and Trial/operator deep research), `PORT`, `NODE_ENV`.
 
 Deploy: `render.yaml` (Render web service, `npm ci` / `npm start`; health check is `/healthz`, which does
 not query the database because Prisma Postgres bills per query).
@@ -255,7 +254,7 @@ not query the database because Prisma Postgres bills per query).
   do not reintroduce them).
 - Public pages and bot-facing text must not name or characterise AI model providers. Describe the agent's model
   generically ("the agent", "the model service that powers the agent"). Tools and infrastructure that handle user data
-  (Composio, Railway, Modal, Steel, Exa, Parallel, Maileroo, Render, Prisma) stay named in the Privacy Policy because it has to
+  (Composio, Railway, Modal, Steel, You.com, Maileroo, Render, Prisma) stay named in the Privacy Policy because it has to
   say where data goes.
 - Approvals are currently OFF (see Security notes), so every page says runs act on what you ask without pausing. If
   `APPROVALS_ENABLED` is turned back on, restore the approval wording on those pages, the tour practice run and

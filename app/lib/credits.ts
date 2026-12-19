@@ -182,7 +182,7 @@ export async function debitCredits(
 // Rough pre-run cost shown at preview (informational only — real debits are per call). Mirrors the debit
 // prices in agent-tools.ts/agent.ts: 2¢ plan call, ~2¢ of turn calls per step, 1¢ critic, plus per-tool prices.
 const ESTIMATE_TOOL_CENTS: Record<string, number> = {
-  sandbox_web_search: 4, // 3¢ Parallel / 5¢ Exa — midpoint
+  sandbox_web_search: 4, // 3¢ per You.com query, plus margin
   sandbox_research: 50,
   sandbox_browse: 30, // ~3 minutes at 10¢/min
   sandbox_exec: 15, // ~15 seconds at 1¢/sec
