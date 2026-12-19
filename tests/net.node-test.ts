@@ -103,7 +103,7 @@ describe("isCrossSiteWrite", () => {
     isCrossSiteWrite(new Request(`https://app.test${path}`, { method: "POST", headers }), path)
 
   afterEach(() => {
-    delete process.env.BETTER_AUTH_URL
+    delete process.env.APP_URL
   })
 
   it("allows a write from our own origin", () => {
@@ -127,7 +127,7 @@ describe("isCrossSiteWrite", () => {
   })
 
   it("accepts the configured public URL and forwarded host", () => {
-    process.env.BETTER_AUTH_URL = "https://public.example"
+    process.env.APP_URL = "https://public.example"
     assert.equal(post("/api/controller/chat", { origin: "https://public.example" }), false)
     assert.equal(post("/api/controller/chat", { origin: "https://fwd.example", "x-forwarded-host": "fwd.example" }), false)
   })

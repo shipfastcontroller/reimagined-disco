@@ -777,7 +777,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     if (isOpen || opening) return
     opening = true
     // Signed-out visitors are guests: they get Search for a few free messages and are asked to sign up for the rest.
-    fetch("/api/auth/get-session", { credentials: "same-origin", cache: "no-store" })
+    fetch("/api/controller/session", { credentials: "same-origin", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : undefined))
       .then(async (data) => {
         opening = false

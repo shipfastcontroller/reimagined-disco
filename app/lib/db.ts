@@ -4,13 +4,14 @@ import { and, inList, or, sql } from "remix/data-table"
 import { createPostgresDatabase } from "remix/data-table/postgres"
 
 import { discordConnections, discordLinkCodes, runs, signupAttempts } from "../data/tables.ts"
+import { authSecret } from "./app-config.ts"
 import { TRIAL_DAYS } from "./tier.ts"
 import { MAX_RUN_OUTPUT_BYTES, MAX_RUN_OUTPUT_FILES } from "./run-output.ts"
 
 // Prisma Postgres' pooled connection (pooled.db.prisma.io) is PgBouncer in transaction mode, so session state
 // such as prepared statements does not carry over between queries (pg only prepares when a query is named, and
 // none are). The pooled plan limit is small on the Free tier (10 connections). One pool now serves data-table
-// and Better Auth, so DB_POOL_MAX defaults to 6. Raise it on a bigger plan.
+// and the auth module, so DB_POOL_MAX defaults to 6. Raise it on a bigger plan.
 export const DB_POOL_MAX = Math.floor(Number(process.env.DB_POOL_MAX)) > 0 ? Math.floor(Number(process.env.DB_POOL_MAX)) : 6
 
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: DB_POOL_MAX, idleTimeoutMillis: 20_000 })
@@ -289,7 +290,7 @@ export async function initDb() {
 const SIGNUP_IP_LIMIT = 3
 
 const ipKey = (ip: string) =>
-  createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "dev-only-insecure-secret-do-not-use-in-prod")
+  createHmac("sha256", authSecret())
     .update(ip)
     .digest("hex")
 

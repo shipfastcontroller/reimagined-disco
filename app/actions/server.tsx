@@ -1,6 +1,6 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto"
 import { clientIp, readLimitedText, windowLimiter } from "../lib/net.ts"
-import { auth } from "../lib/auth.ts"
+import { authSecret, getSessionUser } from "../lib/auth.ts"
 import { escapeHtml, mailConfigured, mailLayout, sendMail } from "../lib/mail.ts"
 import { effectivePlan, planKind } from "../lib/tier.ts"
 import { creditBalances, debitCredits, estimatePlanCents, recentDebits } from "../lib/credits.ts"
@@ -107,8 +107,7 @@ interface SessionUser {
 
 async function sessionUser(request: Request): Promise<SessionUser | null> {
   try {
-    const session = await auth.api.getSession({ headers: request.headers })
-    return (session?.user as SessionUser | undefined) ?? null
+    return await getSessionUser(request)
   } catch {
     return null
   }
@@ -970,7 +969,7 @@ const GUEST_PLAN =
   'Guest (not signed in, no account): they can only chat here. Never start a run: always set "task" to null. If they ask you to do something that needs tools, tell them to create a free account (Sign up in the Console sidebar) and ask again there.'
 
 async function guestChat(request: Request) {
-  const secret = process.env.BETTER_AUTH_SECRET ?? "dev-only-insecure-secret-do-not-use-in-prod"
+  const secret = authSecret()
   const netKey = guestKey(secret, "net", clientIp(request))
   if (!chatAllowed(`guest:${netKey}`)) {
     return Response.json({ detail: "Too many messages. Please try again in a minute." }, { status: 429 })

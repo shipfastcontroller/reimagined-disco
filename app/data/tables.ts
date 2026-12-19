@@ -1,7 +1,7 @@
 import { column as c, table } from "remix/data-table"
 
 // Table descriptions for remix/data-table. They drive typed queries and value encoding; they do not create the
-// tables (initDb in app/lib/db.ts does). Better Auth owns user/session/account/verification, so those stay
+// tables (initDb in app/lib/db.ts does). The auth module (app/lib/auth.ts) owns user/session/account/verification through raw SQL, so those stay
 // outside data-table: its camelCase columns and the reserved word "user" are cheapest to leave as plain SQL.
 // Column types below mirror the DDL in db.ts: timestamptz maps to timestamp({ withTimezone: true }); there is
 // no jsonb variant in the column namespace, so jsonb columns stay c.json().

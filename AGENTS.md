@@ -27,8 +27,16 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
   Console opens via `[data-open-console]` links or ⌘K;
   There is no dashboard page: `CONSOLE_PATH` (`/?console=1`, `ui/paths.ts`) is the home page with the Console
   opened over it, and the `home` action requires a session, plan, verified email and finished onboarding for it.
-- Auth: Better Auth (`app/lib/auth.ts`) — email+password, Postgres via the shared `pg`
-  Pool (`pool` in `app/lib/db.ts`), `dash()` infra plugin for analytics. Email verification is sent after
+- Auth: our own (`app/lib/auth.ts`, no auth library) — email+password on the shared `pg` Pool (`pool` in
+  `app/lib/db.ts`). Passwords are scrypt (N=16384, r=16, p=1, 64-byte key, `salt:key` hex on the `credential`
+  `account` row; the format is unchanged from the old library, so old accounts still log in). Sessions: random
+  token in the `ctl_session` cookie (HttpOnly, SameSite=Lax, Secure on https, 7 days, extended at most daily),
+  only its SHA-256 in `session.token`. Emailed links (verify, reset, change email) are random tokens whose SHA-256 sits
+  in `verification.identifier` as `<kind>:<userId>:<hash>`, single use (consumed with one `DELETE ... RETURNING`),
+  one live link per kind per person; a reset also ends every session. Verify and change-email links land on
+  `GET /verify-email` (needs no session, so any browser works). `GET /api/controller/session` tells the Console who
+  is signed in (null = guest). `app/lib/app-config.ts` holds `authSecret()` (`AUTH_SECRET`, falling back to
+  `BETTER_AUTH_SECRET`) and `appUrl()` (`APP_URL`, falling back to `BETTER_AUTH_URL`). Email verification is sent after
   plan selection (Maileroo, `app/lib/mail.ts`) and enforced on the Console address + API.
   `MAILEROO_API_KEY`/`MAILEROO_FROM` are required: `server.ts` calls `assertMailConfigured()` and crashes at startup without them; `/forgot` + `/reset-password`
   handle password resets via emailed links. Signup is rate-limited to 3 accounts per network per 24 hours
@@ -136,12 +144,12 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
   whole Composio catalog, cached 10 min; the SDK's list response drops its cursor so it is one large-page fetch) plus a
   GET form to `/settings/apps/connect`. Scoped plans see one row per allowed app with Connect buttons instead.
 - Storage: Prisma Postgres via `remix/data-table` (`createPostgresDatabase(pool)`, table definitions in
-  `app/data/tables.ts`) on one `pg` Pool shared with Better Auth and sized by `DB_POOL_MAX`; the pooled host is PgBouncer
+  `app/data/tables.ts`) on one `pg` Pool shared with the auth module and sized by `DB_POOL_MAX`; the pooled host is PgBouncer
   in transaction mode. Raw `sql` stays where the builder does not reach (`now()` arithmetic, `ON CONFLICT`, `DELETE ...
   RETURNING`, DDL). `db.migrate()` is not used on purpose: its runner takes a session-level advisory lock, which
-  transaction pooling cannot keep on one backend, so `initDb` is idempotent DDL. Better Auth's tables are queried with
+  transaction pooling cannot keep on one backend, so `initDb` is idempotent DDL. The auth tables are queried with
   raw SQL (reserved word `"user"`, camelCase columns) — `app/lib/db.ts`
-  (`runs`, Better Auth tables, `goal_kv`, `signup_attempts`, `run_uploads`) and
+  (`runs`, auth tables, `goal_kv`, `signup_attempts`, `run_uploads`) and
   `app/lib/store.ts` (kv). `purgeStale()` runs hourly + at boot: expired
   sessions/verification rows, expired `goal_kv` rows, orphaned gate leases, stale uploads and
   finished runs older than 30 days.
@@ -188,7 +196,7 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
 
 ## Env vars (see .env.example)
 
-`DATABASE_URL` (Prisma Postgres pooled string), `DB_POOL_MAX` (optional), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_API_KEY` (optional, infra dashboard), `MAILEROO_API_KEY`, `MAILEROO_FROM`, `MODEL` (`modal` default, or `gemini`), `RAILWAY_TOKEN` (project token for the sandbox environment), `MODAL_LLM_URL` (required when `MODEL=modal`), `MODAL_LLM_TIMEOUT_MS`, `MODAL_LLM_JSON_MODE`, `GEMINI_API_KEY` + `GEMINI_MODEL` (required when `MODEL=gemini`), `STEEL_API_KEY`,
+`DATABASE_URL` (Prisma Postgres pooled string), `DB_POOL_MAX` (optional), `AUTH_SECRET`, `APP_URL` (the older `BETTER_AUTH_SECRET`/`BETTER_AUTH_URL` are still read when these are unset), `MAILEROO_API_KEY`, `MAILEROO_FROM`, `MODEL` (`modal` default, or `gemini`), `RAILWAY_TOKEN` (project token for the sandbox environment), `MODAL_LLM_URL` (required when `MODEL=modal`), `MODAL_LLM_TIMEOUT_MS`, `MODAL_LLM_JSON_MODE`, `GEMINI_API_KEY` + `GEMINI_MODEL` (required when `MODEL=gemini`), `STEEL_API_KEY`,
 `DISCORD_TOKEN`, `DISCORD_APP_ID`, `DISCORD_APP_PUBLIC_KEY`, optional `DISCORD_GUILD_ID` (bearer API key only), optional `AGENT_API_KEY`, optional `CONNECTOR_REQUEST_EMAIL` (where Trial "request a connector" emails go; unset = built-in inbox), optional `COMPOSIO_API_KEY` (turns on connected apps; unset = the feature is invisible) + `COMPOSIO_TOOLKITS` (Trial scope: unset or `*` = curated 25 connectors; a comma list can narrow but not expand access) + `COMPOSIO_FREE_TOOLKITS` (Free scope: comma slugs, default gmail,googlecalendar,googledrive,notion; `""` = no free access), `YDC_API_KEY` (You.com: web search for all plans and Trial/operator deep research), `PORT`, `NODE_ENV`.
 
 Deploy: `render.yaml` (Render web service, `npm ci` / `npm start`; health check is `/healthz`, which does
@@ -322,7 +330,7 @@ not query the database because Prisma Postgres bills per query).
 - `sandbox_exec` runs under `bash -c` (the syntax check also uses bash, locally via `checkShellSyntax`); command
   output is capped as it streams.
 - Form posts (`/login`, `/plan`, ...) get the same Origin check as the Console API; login failures, password-reset
-  and verification emails are throttled in `controller.tsx` (Better Auth's own limiter does not see these calls).
+  and verification emails are throttled in `controller.tsx` (there is no other limiter in front of them).
 
 ## Onboarding and data controls
 - `/welcome` (`pages/welcome.tsx`): new accounts are redirected here from the Console address until

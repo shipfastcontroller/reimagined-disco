@@ -6,7 +6,7 @@
 // Security shape:
 // - controller-call exposes only PARALLEL_SAFE_TOOLS — pure reads that can never need
 //   approval. File exports use a separate endpoint with per-run count and size limits.
-// - Auth is a per-run HMAC token (derived from BETTER_AUTH_SECRET, stable across restarts
+// - Auth is a per-run HMAC token (derived from AUTH_SECRET, stable across restarts
 //   so a reaped-and-recreated box keeps working). It is baked into the helper file inside
 //   the box — the same trust level as the commands the run already executes there.
 // - The executor is the run's own `execute` closure, so guild scoping, plan tier checks
@@ -16,6 +16,7 @@
 // - In-memory registry: like the Steel gate, the bridge lives in this process. If the run
 //   is not on this instance the endpoint answers 404 and scripts degrade to plain shell.
 
+import { appUrl, authSecret } from "./app-config.ts";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import type { AgentToolCall, AgentToolResult } from "./agent-tools.ts";
@@ -31,7 +32,7 @@ const envInt = (name: string, fallback: number) => {
 // Read calls one run may make through the bridge. Generous for scripts, bounded against loops.
 export const BRIDGE_MAX_CALLS = envInt("RUN_BRIDGE_MAX_CALLS", 100);
 
-const secret = () => process.env.BETTER_AUTH_SECRET ?? "dev-only-insecure-secret-do-not-use-in-prod";
+const secret = () => authSecret();
 
 // Deterministic per run: no storage needed, and a box recreated after a restart still works.
 export function bridgeToken(runId: string): string {
@@ -65,10 +66,10 @@ export function bridgeEntry(runId: string): BridgeEntry | undefined {
   return bridges.get(runId);
 }
 
-// The app's public base URL — where the sandbox calls back. BETTER_AUTH_URL is the canonical
-// public origin already required for auth links.
+// The app's public base URL — where the sandbox calls back. APP_URL is the canonical
+// public origin, also used for emailed auth links.
 export function bridgeBaseUrl(): string | null {
-  const raw = process.env.BETTER_AUTH_URL?.trim();
+  const raw = appUrl();
   if (!raw) return null;
   try {
     const url = new URL(raw);
