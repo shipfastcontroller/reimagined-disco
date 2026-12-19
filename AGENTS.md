@@ -39,17 +39,16 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
   experimental export; failures restore the typed email but never a password); handler mounted at `/api/auth/*` in `server.ts`.
 - Tiers (`app/lib/tier.ts`): trial = full access for 30 days (`trialEndsAt`,
   latched `trialUsed` — once per account), free = core toolsets incl.
-  `sandbox_exec` (30s cap, egress limited to registries/code hosts via
-  `FREE_BOX_ALLOWED_DOMAINS` + built-ins), but no `sandbox_browse` (checked at preview and again before each tool runs in
+  `sandbox_exec` (30s cap), but no `sandbox_browse` (checked at preview and again before each tool runs in
   `runner.ts`), `FREE_RUNS_PER_DAY` cap (default 10). `/plan` allows
   switching anytime; `expireTrials()` (hourly, in `purge`) nulls expired trial
   plans so users re-choose — trial shows grayed out after use.
 - Console tool controls and attachments (`ui/console.tsx`): Free exposes Web search and Code
-  (`sandbox_exec`, limited to 30 seconds and restricted egress); Trial also exposes Browser,
+  (`sandbox_exec`, limited to 30 seconds); Trial also exposes Browser,
   Deep research and Subagents. Both plans can attach up to five text files per task, 1 MB each
   on Free and 10 MB on Trial. Uploads are stored in `run_uploads` until claimed, copied into the
   run sandbox before its first step, and removed at run completion or after two hours once no
-  live run still needs them; Free sandboxes retain restricted egress.
+  live run still needs them.
 - Scheduled Cowork runs: typing a cadence ("every day at 9am: …", "every friday at 5pm …") in
   preview creates a `schedules` row instead of a plan (`app/lib/schedules.ts` parses it
   deterministically — never the model). `sweepSchedules()` (`app/lib/scheduler.ts`) runs every
@@ -147,12 +146,15 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
   `app/lib/store.ts` (kv). `purgeStale()` runs hourly + at boot: expired
   sessions/verification rows, expired `goal_kv` rows, orphaned gate leases, stale uploads and
   finished runs older than 30 days.
-- Execution: one Modal Sandbox per run (`app/lib/box.ts`; the `modal` npm SDK lives in
-  `app/lib/box-modal.ts` and reads `MODAL_TOKEN_ID`/`MODAL_TOKEN_SECRET` itself). App name, image and
-  lifetimes are constants in `box-modal.ts`. Sandbox name persisted in
-  `goal_kv` for crash resume (7-day TTL; it is only a lookup hint — the name is deterministic).
-  Free boxes get a deny-by-default egress
-  policy (`FREE_BOX_ALLOWED_DOMAINS` + built-ins). `sandbox_browse` uses steel.dev
+- Execution: one Railway sandbox per run (`app/lib/box.ts`; the `railway` npm SDK lives in
+  `app/lib/box-railway.ts` and reads `RAILWAY_TOKEN` itself — a project token for this service's environment, which is
+  where sandboxes are created and count against the plan's per-environment sandbox cap). Boxes are created `ISOLATED`
+  (internet only, no route to the private network, so never to Postgres; never switch to `PRIVATE`), 1 vCPU / 1 GB,
+  standard Ubuntu image (Node, Python, git), destroyed by Railway after `IDLE_DESTROY_MINUTES`=10 unused. Railway picks
+  the sandbox id, so it is persisted in `goal_kv` (`box:<runId>`, 7-day TTL) for crash resume; concurrent callers for one
+  run share one creation (`pending` in `box.ts`). Railway sandboxes cannot filter egress by domain, so the old Free-plan
+  registry-only allowlist (`FREE_BOX_ALLOWED_DOMAINS`) is gone: Free boxes have open outbound internet, bounded by the
+  30s command cap, `sandbox_exec` minutes/day and credits. `sandbox_browse` uses steel.dev
   sessions (`STEEL_API_KEY`); `sandbox_exec` runs shell commands in the same
   sandbox (all plans). Every `sandbox_exec` command is syntax-checked (`bash -n`
   via base64 probe) before it really runs. Runs whose plan includes
@@ -187,7 +189,7 @@ Single Remix 3.4.0 app: marketing site + Console (Search, Computer, Automations,
 
 ## Env vars (see .env.example)
 
-`DATABASE_URL` (Prisma Postgres pooled string), `DB_POOL_MAX` (optional), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_API_KEY` (optional, infra dashboard), `MAILEROO_API_KEY`, `MAILEROO_FROM`, `MODEL` (`modal` default, or `gemini`), `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET`, `MODAL_LLM_URL` (required when `MODEL=modal`), `MODAL_LLM_TIMEOUT_MS`, `MODAL_LLM_JSON_MODE`, `GEMINI_API_KEY` + `GEMINI_MODEL` (required when `MODEL=gemini`), `STEEL_API_KEY`,
+`DATABASE_URL` (Prisma Postgres pooled string), `DB_POOL_MAX` (optional), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_API_KEY` (optional, infra dashboard), `MAILEROO_API_KEY`, `MAILEROO_FROM`, `MODEL` (`modal` default, or `gemini`), `RAILWAY_TOKEN` (project token for the sandbox environment), `MODAL_LLM_URL` (required when `MODEL=modal`), `MODAL_LLM_TIMEOUT_MS`, `MODAL_LLM_JSON_MODE`, `GEMINI_API_KEY` + `GEMINI_MODEL` (required when `MODEL=gemini`), `STEEL_API_KEY`,
 `DISCORD_TOKEN`, `DISCORD_APP_ID`, `DISCORD_APP_PUBLIC_KEY`, optional `DISCORD_GUILD_ID` (bearer API key only), optional `AGENT_API_KEY`, optional `CONNECTOR_REQUEST_EMAIL` (where Trial "request a connector" emails go; unset = built-in inbox), optional `COMPOSIO_API_KEY` (turns on connected apps; unset = the feature is invisible) + `COMPOSIO_TOOLKITS` (Trial scope: unset or `*` = curated 25 connectors; a comma list can narrow but not expand access) + `COMPOSIO_FREE_TOOLKITS` (Free scope: comma slugs, default gmail,googlecalendar,googledrive,notion; `""` = no free access), `EXA_API_KEY` (Trial/operator web search) + `PARALLEL_API_KEY` (Free web search; each plan uses the other key when its own is unset), `PORT`, `NODE_ENV`.
 
 Deploy: `render.yaml` (Render web service, `npm ci` / `npm start`; health check is `/healthz`, which does
@@ -253,7 +255,7 @@ not query the database because Prisma Postgres bills per query).
   do not reintroduce them).
 - Public pages and bot-facing text must not name or characterise AI model providers. Describe the agent's model
   generically ("the agent", "the model service that powers the agent"). Tools and infrastructure that handle user data
-  (Composio, Modal, Steel, Exa, Parallel, Maileroo, Render, Prisma) stay named in the Privacy Policy because it has to
+  (Composio, Railway, Modal, Steel, Exa, Parallel, Maileroo, Render, Prisma) stay named in the Privacy Policy because it has to
   say where data goes.
 - Approvals are currently OFF (see Security notes), so every page says runs act on what you ask without pausing. If
   `APPROVALS_ENABLED` is turned back on, restore the approval wording on those pages, the tour practice run and
@@ -281,8 +283,9 @@ not query the database because Prisma Postgres bills per query).
   pass the database in (`LinkCodeStore`) instead of importing it.
 
 ## Sandboxes and usage caps
-- Every run gets its *own* Modal sandbox (own network policy, nothing shared between people) and there is no limit on how
-  many run at once. Modal reaps an idle box after its idle timeout; a reclaimed sandbox loses its files and the tool says so.
+- Every run gets its *own* Railway sandbox (nothing shared between people). Concurrency is bounded by Railway's
+  per-environment sandbox cap (Hobby 50, Pro 100); past it, the tool reports the computer as temporarily unavailable.
+  Railway destroys an idle box after its idle timeout; a reclaimed sandbox loses its files and the tool says so.
 - Caps (tier.ts, env-tunable): runs/day `FREE_RUNS_PER_DAY`=10, `TRIAL_RUNS_PER_DAY`=100; shell minutes/day
   `FREE_SANDBOX_MINUTES_PER_DAY`=10, `TRIAL_SANDBOX_MINUTES_PER_DAY`=30. The operator bearer key is uncapped.
 - Browser sessions bill per minute, so `sandbox_browse` sessions are limited by a gate (`DbSandboxGate` in
@@ -297,7 +300,7 @@ not query the database because Prisma Postgres bills per query).
 ## Future work (noted, not built)
 - Sandbox tools possibly Trial-only (sandbox_exec/browse gated to full-access plans) — revisit
   if Free egress/exec abuse or cost becomes a problem; today Free gets exec with a 30s cap and
-  registry-only egress.
+  open outbound internet (Railway sandboxes have no domain allowlist).
 - Streaming the model's own tokens and live `sandbox_exec` output (today: step-level progress only). A durable feed (Postgres
   LISTEN/NOTIFY or Redis) would make streaming work across instances.
 - Composio: per-tool allow/deny lists per person, a per-day cap on app actions (today bounded by runs/day × 12 steps),

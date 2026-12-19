@@ -118,7 +118,7 @@ export function PrivacyPage() {
             Trial browser sessions are provided through Steel.
           </li>
           <li>
-            <b>Sandbox provider.</b> Shell commands run in an isolated environment provided by Modal. If you attach
+            <b>Sandbox provider.</b> Shell commands run in an isolated environment provided by Railway. If you attach
             files, their contents are copied into that sandbox for the run.
           </li>
           <li>

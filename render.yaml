@@ -16,7 +16,7 @@ services:
       # Set these in the Render dashboard. DATABASE_URL is the POOLED Prisma Postgres string
       # (postgres://...@pooled.db.prisma.io:5432/postgres?sslmode=require):
       # DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL,
-      # MODAL_LLM_URL, MODAL_TOKEN_ID + MODAL_TOKEN_SECRET,
+      # MODAL_LLM_URL, RAILWAY_TOKEN (project token; run sandboxes),
       # STEEL_API_KEY, MAILEROO_API_KEY + MAILEROO_FROM,
       # DISCORD_TOKEN, DISCORD_APP_ID, DISCORD_APP_PUBLIC_KEY, AGENT_API_KEY (optional), DISCORD_GUILD_ID (optional, bearer API key only),
       # COMPOSIO_API_KEY + COMPOSIO_TOOLKITS (optional; connected apps). Keep ONE instance: live run streaming and the browser gate are in-process.
