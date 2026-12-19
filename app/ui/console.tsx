@@ -166,7 +166,8 @@ const DEBIT_LABELS: Record<string, string> = {
   sandbox_exec: "Computer time",
   sandbox_browse: "Browser",
   sandbox_research: "Deep research",
-  web_search_parallel: "Web search",
+  web_search_you: "Web search",
+  web_search_parallel: "Web search", // older ledger rows
   web_search_exa: "Web search",
   http_request: "Web request",
   composio_write: "App change",

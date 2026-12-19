@@ -101,9 +101,7 @@ export function PrivacyPage() {
             <b>Discord.</b> The agent carries out actions on the server you linked through Discord's API. We store the server's ID and name with your account until you disconnect it, and short-lived link codes for up to 10 minutes.
           </li>
           <li>
-            <b>Search and research.</b> Search queries are sent to Exa or Parallel, depending on which keys are
-            configured. Trial/operator searches prefer Exa; Free searches prefer Parallel, but either may use the other
-            when only that provider is configured. Deep-research objectives are sent to Parallel's Task API. Results
+            <b>Search and research.</b> Search queries and deep-research objectives are sent to You.com. Results
             and reports are returned to the run and may appear in its history.
           </li>
           <li>
