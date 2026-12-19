@@ -1,6 +1,6 @@
 import { serve } from "remix/node-fetch-server"
 
-import { auth } from "./app/lib/auth.ts"
+import { assertAuthConfigured } from "./app/lib/auth.ts"
 import { registerDiscordCommands } from "./app/lib/discord.ts"
 import { assertMailConfigured } from "./app/lib/mail.ts"
 import { expireTrials, initDb, pool, purgeStale, discordLinkFor, getPlanInfo, OPERATOR_USER_ID } from "./app/lib/db.ts"
@@ -13,6 +13,7 @@ import { router } from "./app/router.ts"
 
 // Maileroo is required: fail before booting anything else if it is not configured.
 assertMailConfigured()
+assertAuthConfigured()
 
 const port = Number.parseInt(process.env.PORT ?? "", 10) || 5173
 const PURGE_EVERY_MS = 60 * 60 * 1000
@@ -71,12 +72,7 @@ setInterval(sweep, SCHEDULE_EVERY_MS).unref()
 // the old server.on("error") -> exit(1) path).
 const server = await serve({
   port,
-  fetch: async (request) => {
-    if (new URL(request.url).pathname.startsWith("/api/auth/")) {
-      return auth.handler(request)
-    }
-    return router.fetch(request)
-  },
+  fetch: (request) => router.fetch(request),
 }).catch((error) => {
   console.error(error)
   process.exit(1)

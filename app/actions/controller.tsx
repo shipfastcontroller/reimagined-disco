@@ -24,7 +24,21 @@ import { composioEnabled, composioScope } from "../lib/composio-config.ts"
 import { SettingsPage, meta as settingsMeta } from "../pages/settings.tsx"
 import { WelcomePage, meta as welcomeMeta } from "../pages/welcome.tsx"
 import { mailConfigured, recentMailFailure } from "../lib/mail.ts"
-import { auth, sendVerificationForUser } from "../lib/auth.ts"
+import {
+  AuthError,
+  appUrl,
+  authSecret,
+  checkCredentials,
+  consumeEmailLink,
+  getSessionUser,
+  requestEmailChange,
+  requestPasswordReset,
+  resetPassword,
+  sendVerificationForUser,
+  signIn,
+  signOut,
+  signUp,
+} from "../lib/auth.ts"
 import { canClaimTrial, effectivePlan, planKind } from "../lib/tier.ts"
 import { routes } from "../routes.ts"
 import { CONSOLE_PATH } from "../ui/paths.ts"
@@ -75,8 +89,7 @@ function postAuthPath(user: SessionUser, fallback = CONSOLE_PATH) {
 
 async function requireUser(request: Request): Promise<SessionUser | null> {
   try {
-    const session = await auth.api.getSession({ headers: request.headers })
-    return (session?.user as SessionUser | undefined) ?? null
+    return await getSessionUser(request)
   } catch {
     return null
   }
@@ -85,7 +98,7 @@ async function requireUser(request: Request): Promise<SessionUser | null> {
 // How many free Search messages a guest has left, read without counting one — mirrors the keys guestChat counts on.
 async function guestRemaining(request: Request): Promise<number | undefined> {
   try {
-    const secret = process.env.BETTER_AUTH_SECRET ?? "dev-only-insecure-secret-do-not-use-in-prod"
+    const secret = authSecret()
     const ip = clientIp(request)
     const cookieId = readGuestCookie(request.headers.get("cookie"))
     const ownKey = cookieId ? guestKey(secret, "id", cookieId) : guestKey(secret, "rej", ip)
@@ -96,24 +109,14 @@ async function guestRemaining(request: Request): Promise<number | undefined> {
   }
 }
 
-function getSetCookies(headers: Headers): string[] {
-  const h = headers as Headers & { getSetCookie?: () => string[] }
-  if (typeof h.getSetCookie === "function") return h.getSetCookie()
-  const single = headers.get("set-cookie")
-  return single ? [single] : []
-}
-
-function authRedirect(path: string, headers?: Headers) {
+function authRedirect(path: string, setCookie?: string) {
   const res = redirect(path, 303)
-  if (headers) {
-    for (const cookie of getSetCookies(headers)) res.headers.append("set-cookie", cookie)
-  }
+  if (setCookie) res.headers.append("set-cookie", setCookie)
   return res
 }
 
 function authError(error: unknown, fallback: string) {
-  const body = (error as { body?: { message?: string } })?.body
-  return body?.message || fallback
+  return error instanceof AuthError ? error.message : fallback
 }
 
 const safeNext = (raw: unknown) => safeNextPath(raw)
@@ -121,8 +124,7 @@ const safeNext = (raw: unknown) => safeNextPath(raw)
 // The login and signup forms only carry a ?next= value when it isn't the default landing page.
 const nextParam = (next: string) => (next === CONSOLE_PATH ? undefined : next)
 
-// The form posts below call Better Auth directly, which skips the rate limiter on its own HTTP routes, so the
-// throttling is done here. All of it is per process (run a single instance) and fails closed to a slower response,
+// The form posts below call the auth module directly, so the throttling is done here. All of it is per process (run a single instance) and fails closed to a slower response,
 // never to a different answer, so none of it can be used to find out which emails have accounts.
 const LOGIN_WINDOW_MS = 10 * 60_000
 const failedLoginsByIp = windowLimiter(LOGIN_WINDOW_MS)
@@ -151,9 +153,11 @@ function allowOnce(limiter: ReturnType<typeof windowLimiter>, key: string, limit
 async function checkAccountPassword(user: SessionUser, password: string): Promise<"ok" | "wrong" | "limited"> {
   const email = (user.email ?? "").toLowerCase()
   if (failedLoginsByEmail.count(email) >= LOGIN_EMAIL_LIMIT) return "limited"
+  let valid = false
   try {
-    await auth.api.signInEmail({ body: { email, password } })
-  } catch {
+    valid = (await checkCredentials(email, password))?.id === user.id
+  } catch {}
+  if (!valid) {
     failedLoginsByEmail.hit(email)
     return "wrong"
   }
@@ -170,6 +174,7 @@ const NOTICES: Record<string, string> = {
   "history-deleted": "Your run history was deleted.",
   "app-removed": "App disconnected.",
   "email-sent": "Check the new address for a verification link — the change applies once it's clicked.",
+  "email-changed": "Your email address was updated.",
 }
 const noticeFor = (url: URL) => NOTICES[url.searchParams.get("n") ?? ""]
 
@@ -389,6 +394,27 @@ export default createController(routes, {
         { headers: { "cache-control": "no-store" } },
       )
     },
+    // Who is signed in, for the Console overlay: the user, or null for a guest.
+    async session(context) {
+      const user = await requireUser(context.request)
+      return Response.json(
+        user ? { user: { id: user.id, name: (user as { name?: string }).name ?? "", email: user.email, plan: user.plan ?? null } } : null,
+        { headers: { "cache-control": "no-store" } },
+      )
+    },
+    async verifyEmail(context) {
+      const token = new URL(context.request.url).searchParams.get("token") ?? ""
+      let outcome: Awaited<ReturnType<typeof consumeEmailLink>> = null
+      try {
+        outcome = await consumeEmailLink(token)
+      } catch (error) {
+        console.error("[auth] email link failed:", error)
+      }
+      // The link works in any browser: it only needs the token, not a session. /verify then sends a signed-in
+      // person on to the plan page, and anyone else to log in.
+      if (outcome === "email-changed") return redirect("/settings?n=email-changed", 303)
+      return redirect(outcome === "verified" ? "/verify" : "/verify?link=invalid", 303)
+    },
     async discordLink(context) {
       return serverActions.discordLink(context)
     },
@@ -442,14 +468,9 @@ export default createController(routes, {
         )
       }
       try {
-        const result = await auth.api.signInEmail({
-          body: { email, password },
-          headers: context.request.headers,
-          returnHeaders: true,
-        })
-        const u = result.response.user as SessionUser
+        const result = await signIn({ email, password }, context.request)
         failedLoginsByEmail.reset(email)
-        return authRedirect(next === CONSOLE_PATH ? postAuthPath(u) : next, result.headers)
+        return authRedirect(next === CONSOLE_PATH ? postAuthPath(result.user) : next, result.setCookie)
       } catch (error) {
         failedLoginsByIp.hit(ip)
         failedLoginsByEmail.hit(email)
@@ -499,11 +520,7 @@ export default createController(routes, {
         console.error("[auth] signup IP check failed:", error)
       }
       try {
-        const result = await auth.api.signUpEmail({
-          body: { name: email.split("@")[0], email, password },
-          headers: context.request.headers,
-          returnHeaders: true,
-        })
+        const result = await signUp({ name: email.split("@")[0], email, password }, context.request)
         try {
           await recordSignupIp(ip)
         } catch (error) {
@@ -511,11 +528,9 @@ export default createController(routes, {
         }
         // Verify-first: the verification email goes out at signup and plan selection waits
         // until the address is confirmed, so the trial clock starts when the plan is picked.
-        if (verificationRequired()) await sendVerificationForUser(email, CONSOLE_PATH)
+        if (verificationRequired()) await sendVerificationForUser(result.user.id, context.request)
         // Carry the session cookie forward; verification, then plan selection, happens next.
-        const res = redirect(verificationRequired() ? "/verify" : "/plan", 303)
-        for (const cookie of getSetCookies(result.headers)) res.headers.append("set-cookie", cookie)
-        return res
+        return authRedirect(verificationRequired() ? "/verify" : "/plan", result.setCookie)
       } catch (error) {
         console.error("[auth] signup failed:", error)
         return context.render(
@@ -580,7 +595,10 @@ export default createController(routes, {
       if (!verificationRequired() || user.emailVerified) return redirect(postAuthPath(user), 303)
       return context.render(
         <Document meta={verifyMeta}>
-          <VerifyPage email={user.email} />
+          <VerifyPage
+            email={user.email}
+            error={new URL(context.request.url).searchParams.get("link") === "invalid" ? "That verification link is invalid or has expired. Send a new one below." : undefined}
+          />
         </Document>,
       )
     },
@@ -588,7 +606,7 @@ export default createController(routes, {
       const user = await requireUser(context.request)
       if (!user) return redirect("/login", 303)
       if (user.email && !user.emailVerified && allowOnce(verifyMailByUser, user.id, VERIFY_MAIL_LIMIT)) {
-        await sendVerificationForUser(user.email, CONSOLE_PATH)
+        await sendVerificationForUser(user.id, context.request)
       }
       const mailError = recentMailFailure()
       return context.render(
@@ -613,9 +631,7 @@ export default createController(routes, {
       let mailError: string | null = null
       if (parsed.success && withinLimits) {
         try {
-          await auth.api.requestPasswordReset({
-            body: { email: parsed.value.email, redirectTo: "/reset-password" },
-          })
+          await requestPasswordReset(parsed.value.email, context.request)
           mailError = recentMailFailure()
         } catch (error) {
           console.error("[auth] password reset request failed:", error)
@@ -655,9 +671,7 @@ export default createController(routes, {
         return fail("This reset link is invalid. Request a new one.")
       }
       try {
-        await auth.api.resetPassword({
-          body: { newPassword: parsed.value.password, token: parsed.value.token },
-        })
+        await resetPassword(parsed.value.token, parsed.value.password)
         return context.render(
           <Document meta={resetPasswordMeta}>
             <ResetPasswordPage token={token} done />
@@ -670,11 +684,7 @@ export default createController(routes, {
     },
     async logout(context) {
       try {
-        const result = await auth.api.signOut({
-          headers: context.request.headers,
-          returnHeaders: true,
-        })
-        return authRedirect("/", result.headers)
+        return authRedirect("/", await signOut(context.request))
       } catch {
         return redirect("/", 303)
       }
@@ -766,7 +776,7 @@ export default createController(routes, {
       }
       console.info(`[settings] app connect start: ${app} (user ${user.id})`)
       try {
-        const base = (process.env.BETTER_AUTH_URL ?? new URL(context.request.url).origin).replace(/\/+$/, "")
+        const base = appUrl() ?? new URL(context.request.url).origin
         // No #fragment in the callback: Composio appends ?status=... and a fragment would
         // swallow it into the hash, so the "App connected" notice would never show.
         const target = await (await import("../lib/composio.ts")).startConnection(user.id, app, `${base}/settings?apps=1`, accountPlan(user))
@@ -829,8 +839,7 @@ export default createController(routes, {
         return renderSettings(context, user, { error: "Could not delete the account right now. Nothing was removed; try again.", status: 503 })
       }
       try {
-        const result = await auth.api.signOut({ headers: context.request.headers, returnHeaders: true })
-        return authRedirect("/", result.headers)
+        return authRedirect("/", await signOut(context.request))
       } catch {
         return redirect("/", 303)
       }
@@ -859,12 +868,9 @@ export default createController(routes, {
         return renderSettings(context, user, { error: "That password isn't right.", status: 400 })
       }
       try {
-        // Better Auth emails a verification link to the NEW address; the change applies only once
-        // it is clicked, so a taken-over session still can't move the account.
-        await auth.api.changeEmail({
-          body: { newEmail, callbackURL: "/settings" },
-          headers: context.request.headers,
-        })
+        // A confirmation link goes to the NEW address; the change applies only once it is clicked,
+        // so a taken-over session still can't move the account.
+        await requestEmailChange(user as Parameters<typeof requestEmailChange>[0], newEmail, context.request)
       } catch (error) {
         return renderSettings(context, user, { error: authError(error, "Could not start the email change. Try again."), status: 400 })
       }

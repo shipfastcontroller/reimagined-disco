@@ -75,7 +75,8 @@ function allowedHosts(request: Request) {
   add(request.headers.get("host"))
   add(request.headers.get("x-forwarded-host"))
   try {
-    if (process.env.BETTER_AUTH_URL) add(new URL(process.env.BETTER_AUTH_URL).host)
+    const base = process.env.APP_URL?.trim() || process.env.BETTER_AUTH_URL?.trim()
+    if (base) add(new URL(base).host)
   } catch {}
   return hosts
 }

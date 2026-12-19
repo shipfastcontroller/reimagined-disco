@@ -124,10 +124,6 @@ export function PrivacyPage() {
             and password-reset emails.
           </li>
           <li>
-            <b>Better Auth (only if the operator turns it on).</b> If the operator enables Better Auth's hosted
-            dashboard, account events such as sign-ups and sign-ins are reported to it for security and analytics.
-          </li>
-          <li>
             <b>Google Fonts.</b> Pages load the Geist, Geist Mono and Newsreader typefaces from Google Fonts, so Google receives your
             IP address and browser details when a page loads. Google handles that data under its own privacy policy.
           </li>

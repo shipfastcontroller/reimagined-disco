@@ -24,19 +24,19 @@ describe("run bridge", () => {
   })
 
   it("installs the helper only when a public URL exists", () => {
-    const before = process.env.BETTER_AUTH_URL
+    const before = process.env.APP_URL
     try {
-      process.env.BETTER_AUTH_URL = ""
+      process.env.APP_URL = ""
       assert.equal(bridgeEnsurePrefix("run-1"), "")
-      process.env.BETTER_AUTH_URL = "https://controller.example.com/"
+      process.env.APP_URL = "https://controller.example.com/"
       const prefix = bridgeEnsurePrefix("run-1")
       assert.ok(prefix.includes("/api/internal/run-tool"))
       assert.ok(prefix.includes("controller-call"))
       assert.ok(prefix.includes(bridgeToken("run-1")))
       assert.equal(bridgeHost(), "controller.example.com")
     } finally {
-      if (before === undefined) delete process.env.BETTER_AUTH_URL
-      else process.env.BETTER_AUTH_URL = before
+      if (before === undefined) delete process.env.APP_URL
+      else process.env.APP_URL = before
     }
   })
 })
