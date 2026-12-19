@@ -4,8 +4,8 @@ import type { PageMeta } from "../lib/page.ts"
 import { SubmitButton } from "../ui/submit-button.tsx"
 
 export const meta: PageMeta = {
-  title: "Choose your plan · Controller",
-  description: "Controller's plans: a 30-day full-access trial, then a free plan with core toolsets.",
+  title: "Choose your plan · Relink",
+  description: "Relink's plans: a 30-day full-access trial, then a free plan with core toolsets.",
   styles: ["/site.css"],
 }
 
@@ -49,9 +49,9 @@ export function PlanPage(handle: Handle<PlanPageProps>) {
         <header class="tier-intro">
           <a class="auth-brand" href="/">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M2.5 5h19L12 20.5z" fill="currentColor" />
+              <path d="M4.7 5H19.3Q21.5 5 20.35 6.876L13.15 18.624Q12 20.5 10.85 18.624L3.65 6.876Q2.5 5 4.7 5ZM12 7.8a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8Z" fill="currentColor" fill-rule="evenodd" />
             </svg>
-            Controller
+            Relink
           </a>
           <h1>{"Choose your plan"}</h1>
           <p class="lead">

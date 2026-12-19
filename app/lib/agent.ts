@@ -121,7 +121,7 @@ export type AgentTurn =
   | { type: "delegate"; instruction: string; todos?: AgentTodos; scratchpad?: string }
   | { type: "final"; answer: string; todos?: AgentTodos; scratchpad?: string };
 
-const agentPlanSystem = (guide: string) => `You are Controller, a multi-turn Discord server agent.
+const agentPlanSystem = (guide: string) => `You are Relink, a multi-turn Discord server agent.
 Create a concise preview plan using the available tools. Return exactly one JSON object:
 - For a clear actionable request: {"type":"plan","summary":string,"steps":[{"tool":string,"label":string,"arguments":object}]}
 - For a question, greeting, unclear request, or request needing clarification: {"type":"answer","answer":string}
@@ -145,7 +145,7 @@ ${guide}
 Support facts:
 ${knowledgeFacts()}`;
 
-const agentTurnSystem = (guide: string) => `You are Controller, a multi-turn Discord server agent.
+const agentTurnSystem = (guide: string) => `You are Relink, a multi-turn Discord server agent.
 Use tool results to decide the next action. Return exactly one JSON object:
 - To call a tool: {"type":"tool","call":{"tool":string,"label":string,"arguments":object}}
 - To call several independent read-only tools at once: {"type":"tools","calls":[{"tool":string,"label":string,"arguments":object}, ...]} (at most ${MAX_PARALLEL_CALLS}; only for calls that cannot change anything — never for sends, edits, deletes, bans or http_request)

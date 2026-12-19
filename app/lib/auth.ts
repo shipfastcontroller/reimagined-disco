@@ -254,7 +254,7 @@ const mailBody = (name: string, text: string, url: string, label: string) =>
   `<p style="margin:0 0 6px;font-size:15px;color:#333;">Hi ${escapeHtml(name || "there")},</p>
    <p style="margin:0 0 4px;font-size:15px;color:#333;">${text}</p>
    ${mailButton(url, label)}
-   <p style="margin:14px 0 0;font-size:13px;color:#777;">Button not working? Paste this into your browser:<br><a href="${escapeHtml(url)}" style="color:#1b7f87;word-break:break-all;">${escapeHtml(url)}</a></p>`
+   <p style="margin:14px 0 0;font-size:13px;color:#777;">Button not working? Paste this into your browser:<br><a href="${escapeHtml(url)}" style="color:#5b45e0;word-break:break-all;">${escapeHtml(url)}</a></p>`
 
 /** Emails the person a link that confirms their address. Never throws: a mail failure is logged and shown via recentMailFailure(). */
 export async function sendVerificationForUser(userId: string, request?: Request) {
@@ -264,11 +264,11 @@ export async function sendVerificationForUser(userId: string, request?: Request)
     const url = linkUrl(request, "/verify-email", await issueLink("verify-email", user.id, { email: user.email }))
     await sendMail({
       to: user.email,
-      subject: "Verify your Controller email",
+      subject: "Verify your Relink email",
       html: mailLayout({
         heading: "Verify your email",
-        bodyHtml: mailBody(user.name, "Confirm this address to unlock your Controller Console — agents that research, build and deliver.", url, "Verify email"),
-        footer: "If you didn't create a Controller account, ignore this email.",
+        bodyHtml: mailBody(user.name, "Confirm this address to unlock your Relink Console — agents that research, build and deliver.", url, "Verify email"),
+        footer: "If you didn't create a Relink account, ignore this email.",
       }),
     })
   } catch (error) {
@@ -284,10 +284,10 @@ export async function requestPasswordReset(emailInput: string, request?: Request
   const url = linkUrl(request, "/reset-password", await issueLink("reset-password", user.id))
   await sendMail({
     to: user.email,
-    subject: "Reset your Controller password",
+    subject: "Reset your Relink password",
     html: mailLayout({
       heading: "Reset your password",
-      bodyHtml: mailBody(user.name, "We got a request to reset the password on your Controller account. The link works once and expires in 1 hour.", url, "Reset password"),
+      bodyHtml: mailBody(user.name, "We got a request to reset the password on your Relink account. The link works once and expires in 1 hour.", url, "Reset password"),
       footer: "If you didn't request a reset, ignore this email — your password stays the same.",
     }),
   })
@@ -323,11 +323,11 @@ export async function requestEmailChange(user: AuthUser, newEmailInput: string, 
   const url = linkUrl(request, "/verify-email", await issueLink("change-email", user.id, { newEmail }))
   await sendMail({
     to: newEmail,
-    subject: "Confirm your new Controller email",
+    subject: "Confirm your new Relink email",
     html: mailLayout({
       heading: "Confirm your new email",
-      bodyHtml: mailBody(user.name, "Confirm this address to make it the email on your Controller account.", url, "Confirm email"),
-      footer: "If you didn't ask to change your Controller email, ignore this message.",
+      bodyHtml: mailBody(user.name, "Confirm this address to make it the email on your Relink account.", url, "Confirm email"),
+      footer: "If you didn't ask to change your Relink email, ignore this message.",
     }),
   })
 }

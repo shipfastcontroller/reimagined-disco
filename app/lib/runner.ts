@@ -344,7 +344,7 @@ async function runAgent(runId: string) {
   }
 
   // The sandbox bridge (run-bridge.ts): scripts inside the box can call this run's read-only
-  // tools through controller-call and export files. Registered for the run's lifetime.
+  // tools through relink-call and export files. Registered for the run's lifetime.
   registerRunBridge(runId, {
     execute: (call) => execute(call),
     onTaint: () => {

@@ -4,7 +4,7 @@
 // installed into the sandbox on first exec.
 //
 // Security shape:
-// - controller-call exposes only PARALLEL_SAFE_TOOLS — pure reads that can never need
+// - relink-call exposes only PARALLEL_SAFE_TOOLS — pure reads that can never need
 //   approval. File exports use a separate endpoint with per-run count and size limits.
 // - Auth is a per-run HMAC token (derived from AUTH_SECRET, stable across restarts
 //   so a reaped-and-recreated box keeps working). It is baked into the helper file inside
@@ -92,7 +92,7 @@ export function bridgeHost(): string | null {
   }
 }
 
-// Bash prefix for runExecTool: installs /usr/local/bin/controller-call + its config on first
+// Bash prefix for runExecTool: installs /usr/local/bin/relink-call + its config on first
 // use, then runs the model's command. Returns "" when no public URL is configured (local dev
 // without a reachable origin) — the script then just has no bridge, same as before.
 export function bridgeEnsurePrefix(runId: string): string {
@@ -107,12 +107,12 @@ export function bridgeEnsurePrefix(runId: string): string {
   const helper = `#!/usr/bin/env node
 "use strict";
 const fs = require("fs");
-const cfg = JSON.parse(fs.readFileSync("/opt/controller-bridge.json", "utf8"));
+const cfg = JSON.parse(fs.readFileSync("/opt/relink-bridge.json", "utf8"));
 const tool = process.argv[2];
 let args = {};
 try { args = process.argv[3] ? JSON.parse(process.argv[3]) : {}; }
-catch (e) { console.error("controller-call: arguments must be a JSON object:", e.message); process.exit(2); }
-if (!tool) { console.error("usage: controller-call <tool> '<json-args>'"); process.exit(2); }
+catch (e) { console.error("relink-call: arguments must be a JSON object:", e.message); process.exit(2); }
+if (!tool) { console.error("usage: relink-call <tool> '<json-args>'"); process.exit(2); }
 fetch(cfg.url, {
   method: "POST",
   headers: { "content-type": "application/json" },
@@ -120,26 +120,26 @@ fetch(cfg.url, {
 })
   .then(async (r) => {
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { console.error("controller-call:", j.detail || ("HTTP " + r.status)); process.exit(1); }
+    if (!r.ok) { console.error("relink-call:", j.detail || ("HTTP " + r.status)); process.exit(1); }
     process.stdout.write(typeof j.output === "string" ? j.output : JSON.stringify(j));
   })
-  .catch((e) => { console.error("controller-call:", e.message); process.exit(1); });
+  .catch((e) => { console.error("relink-call:", e.message); process.exit(1); });
 `;
   const exporter = `#!/usr/bin/env node
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-const cfg = JSON.parse(fs.readFileSync("/opt/controller-bridge.json", "utf8"));
+const cfg = JSON.parse(fs.readFileSync("/opt/relink-bridge.json", "utf8"));
 const file = process.argv[2];
-if (!file) { console.error("usage: controller-export <text-file>"); process.exit(2); }
+if (!file) { console.error("usage: relink-export <text-file>"); process.exit(2); }
 let content;
 try {
   const stat = fs.statSync(file);
-  if (!stat.isFile()) { console.error("controller-export: expected a regular file"); process.exit(1); }
-  if (stat.size > 1048576) { console.error("controller-export: each file must be 1 MB or smaller"); process.exit(1); }
+  if (!stat.isFile()) { console.error("relink-export: expected a regular file"); process.exit(1); }
+  if (stat.size > 1048576) { console.error("relink-export: each file must be 1 MB or smaller"); process.exit(1); }
   content = fs.readFileSync(file);
 }
-catch (e) { console.error("controller-export:", e.message); process.exit(1); }
+catch (e) { console.error("relink-export:", e.message); process.exit(1); }
 fetch(cfg.export_url, {
   method: "POST",
   headers: { "content-type": "application/json" },
@@ -152,24 +152,24 @@ fetch(cfg.export_url, {
 })
   .then(async (r) => {
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { console.error("controller-export:", j.detail || ("HTTP " + r.status)); process.exit(1); }
+    if (!r.ok) { console.error("relink-export:", j.detail || ("HTTP " + r.status)); process.exit(1); }
     process.stdout.write("Saved downloadable file: " + j.name + " (" + j.size + " bytes)\\n");
   })
-  .catch((e) => { console.error("controller-export:", e.message); process.exit(1); });
+  .catch((e) => { console.error("relink-export:", e.message); process.exit(1); });
 `;
   const install = [
     `mkdir -p /opt`,
-    `cat > /opt/controller-bridge.json <<'BRIDGE_JSON'`,
+    `cat > /opt/relink-bridge.json <<'BRIDGE_JSON'`,
     config,
     `BRIDGE_JSON`,
-    `cat > /usr/local/bin/controller-call <<'BRIDGE_JS'`,
+    `cat > /usr/local/bin/relink-call <<'BRIDGE_JS'`,
     helper.trimEnd(),
     `BRIDGE_JS`,
-    `chmod +x /usr/local/bin/controller-call`,
-    `cat > /usr/local/bin/controller-export <<'EXPORT_JS'`,
+    `chmod +x /usr/local/bin/relink-call`,
+    `cat > /usr/local/bin/relink-export <<'EXPORT_JS'`,
     exporter.trimEnd(),
     `EXPORT_JS`,
-    `chmod +x /usr/local/bin/controller-export`,
+    `chmod +x /usr/local/bin/relink-export`,
   ].join("\n");
-  return `command -v controller-call >/dev/null 2>&1 && command -v controller-export >/dev/null 2>&1 || { ${install}\n}; `;
+  return `command -v relink-call >/dev/null 2>&1 && command -v relink-export >/dev/null 2>&1 || { ${install}\n}; `;
 }

@@ -1,7 +1,7 @@
 // Live progress for agent runs.
 //
 // The runner publishes what it is doing (thinking, starting a tool, finishing it, waiting for an approval, done);
-// the Console's event stream (`/api/controller/agent/stream/:id`) subscribes and forwards it as Server-Sent Events.
+// the Console's event stream (`/api/relink/agent/stream/:id`) subscribes and forwards it as Server-Sent Events.
 // Nothing here touches the database, so streaming costs no billed queries: the runs table stays the source of
 // truth and a stream is only a faster way to hear about changes to it.
 //

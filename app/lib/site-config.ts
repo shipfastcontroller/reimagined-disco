@@ -3,7 +3,7 @@
 const SITE_CONFIG = {
   inviteUrl: "", // your bot's invite link, e.g. "https://discord.com/oauth2/authorize?client_id=...&scope=bot%20applications.commands&permissions=8"
   supportUrl: "", // your Discord support server invite, e.g. "https://discord.gg/xxxxxxx"
-  supportEmail: "hey.galacta@outlook.com",
+  supportEmail: "", // optional: a public support address, e.g. "support@yourdomain.com"
 }
 
 const isHttpsLink = (v: string) => /^https:\/\/[^\s"'<>]+$/.test(v.trim())

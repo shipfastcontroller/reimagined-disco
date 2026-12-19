@@ -594,7 +594,7 @@ export default [
           needs: ["read"],
           if: "read.ok",
           args: {
-            command: "cat <<'CONTROLLER_EOF' | head -c 1800\n{{read.output}}\nCONTROLLER_EOF",
+            command: "cat <<'RELINK_EOF' | head -c 1800\n{{read.output}}\nRELINK_EOF",
             timeout_seconds: 10,
           },
         },
@@ -995,7 +995,7 @@ export default [
           needs: ["read"],
           if: "read.ok",
           args: {
-            command: "cat <<'CONTROLLER_EOF' | head -c 1800\n{{read.output}}\nCONTROLLER_EOF",
+            command: "cat <<'RELINK_EOF' | head -c 1800\n{{read.output}}\nRELINK_EOF",
             timeout_seconds: 10,
           },
         },

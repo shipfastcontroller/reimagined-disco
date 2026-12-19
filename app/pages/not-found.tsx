@@ -2,7 +2,7 @@ import type { PageMeta } from "../lib/page.ts"
 import { Layout, PREFETCH } from "../ui/chrome.tsx"
 
 export const meta: PageMeta = {
-  title: "Page not found · Controller",
+  title: "Page not found · Relink",
   robots: "noindex",
   styles: ["/site.css"],
 }

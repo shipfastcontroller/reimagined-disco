@@ -127,7 +127,7 @@ export async function handleDiscordInteraction(request: Request, store: LinkCode
         if (await store.insertLinkCode(code, guildId, discordUserId, CODE_TTL_MINUTES)) {
           return reply(
             `Your link code is **${formatCode(code)}**\n` +
-              `Enter it in the Controller Console under **Cowork** within ${CODE_TTL_MINUTES} minutes. ` +
+              `Enter it in the Relink Console under **Cowork** within ${CODE_TTL_MINUTES} minutes. ` +
               `Whoever has this code can connect this server to their account, so keep it to yourself.`,
           )
         }
@@ -152,7 +152,7 @@ export async function registerDiscordCommands() {
     body: JSON.stringify([
       {
         name: "link",
-        description: "Get a code to connect this server to Controller",
+        description: "Get a code to connect this server to Relink",
         type: 1,
         dm_permission: false,
         default_member_permissions: String(MANAGE_GUILD),
@@ -200,7 +200,7 @@ export async function announceLink(channelId: string | null) {
       headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         content:
-          "This server is now linked to a Controller account. If that wasn't expected, ask a server admin to remove the bot.",
+          "This server is now linked to a Relink account. If that wasn't expected, ask a server admin to remove the bot.",
         allowed_mentions: { parse: [] },
       }),
       signal: AbortSignal.timeout(8_000),

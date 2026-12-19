@@ -288,11 +288,11 @@ const AUTO_IDEAS: { icon: string[]; title: string; text: string; prompt: string 
 ]
 const connectorBlurb = (item: ConnectorItem) =>
   item.connected
-    ? "Connected. Controller can use it in your tasks."
+    ? "Connected. Relink can use it in your tasks."
     : item.noAuth
-      ? "Works without signing in. Controller can use it in any task."
+      ? "Works without signing in. Relink can use it in any task."
       : item.available
-        ? "Connect it so Controller can read and act in this app for you."
+        ? "Connect it so Relink can read and act in this app for you."
         : "Available on the Trial plan, or request it."
 
 /** Who is looking, as the server knows it. The home page passes it so the Console is already open and correct on the first paint. */
@@ -304,7 +304,7 @@ export interface ConsoleViewer {
   guestLeft?: number
 }
 
-const GUEST_IDEAS = ["What can Controller do?", "What is Computer?", "What does the Trial include?", "Is my data safe?"]
+const GUEST_IDEAS = ["What can Relink do?", "What is Computer?", "What does the Trial include?", "Is my data safe?"]
 
 export const Console = clientEntry(import.meta.url, function Console(handle: Handle<{ viewer?: ConsoleViewer }>) {
   // Opened straight away on the home page: the server says who is there, so nothing waits on a round trip.
@@ -469,7 +469,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     ]
     chatSaves = chatSaves.then(async () => {
       try {
-        const r = await api("/api/controller/chats/save", { method: "POST", body: { id, messages: snapshot }, signal: handle.signal })
+        const r = await api("/api/relink/chats/save", { method: "POST", body: { id, messages: snapshot }, signal: handle.signal })
         if (!r.ok) return say(reason(r, "This session could not be saved to your account."), true)
         if (chatId === id) {
           chatSynced = true
@@ -496,7 +496,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     saveChat()
     save()
   }
-  const fetchChat = (id: string) => api<{ messages?: ChatMsg[] }>("/api/controller/chats?id=" + encodeURIComponent(id), { signal: handle.signal })
+  const fetchChat = (id: string) => api<{ messages?: ChatMsg[] }>("/api/relink/chats?id=" + encodeURIComponent(id), { signal: handle.signal })
   // On opening the Console: drop another account's local chat, and pick up the latest saved copy of this one.
   const restoreChat = async () => {
     if (isGuest || !userId) return
@@ -561,7 +561,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
       refresh()
     }
     try {
-      const r = await api<{ enabled?: boolean; canRequest?: boolean; items?: ConnectorItem[] }>("/api/controller/connectors", { signal: handle.signal })
+      const r = await api<{ enabled?: boolean; canRequest?: boolean; items?: ConnectorItem[] }>("/api/relink/connectors", { signal: handle.signal })
       connectors = r.ok
         ? { state: "ready", enabled: r.data.enabled !== false, canRequest: r.data.canRequest === true, items: r.data.items ?? [] }
         : { ...connectors, state: "error" }
@@ -585,7 +585,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     connectorRequestIsError = false
     refresh()
     try {
-      const result = await api("/api/controller/connectors/request", {
+      const result = await api("/api/relink/connectors/request", {
         method: "POST",
         body: { name },
         signal: handle.signal,
@@ -627,7 +627,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
       try {
         const form = new FormData()
         form.append("file", file)
-        const r = await api<{ id?: string; name?: string; size?: number }>("/api/controller/uploads", {
+        const r = await api<{ id?: string; name?: string; size?: number }>("/api/relink/uploads", {
           body: form,
           timeout: SLOW_API_MS,
           signal: handle.signal,
@@ -644,7 +644,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
   const removeAttachment = (id: string) => {
     attachments = attachments.filter((file) => file.id !== id)
     refresh()
-    void api("/api/controller/uploads/delete", { method: "POST", body: { id }, signal: handle.signal }).catch(() => {})
+    void api("/api/relink/uploads/delete", { method: "POST", body: { id }, signal: handle.signal }).catch(() => {})
   }
 
   const closeMenu = (restoreFocus = false) => {
@@ -657,7 +657,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
 
   const loadDiscord = async () => {
     try {
-      const r = await api<DiscordStatus>("/api/controller/discord", { signal: handle.signal })
+      const r = await api<DiscordStatus>("/api/relink/discord", { signal: handle.signal })
       if (r.ok) {
         discord = { ...r.data, connected: Boolean(r.data.connected), configured: r.data.configured !== false }
         discordFailed = false
@@ -674,7 +674,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
 
   const loadSchedules = async () => {
     try {
-      const r = await api<{ schedules?: ScheduleItem[] }>("/api/controller/schedules", { signal: handle.signal })
+      const r = await api<{ schedules?: ScheduleItem[] }>("/api/relink/schedules", { signal: handle.signal })
       if (r.ok && r.data.schedules) schedules = r.data.schedules
     } catch {
       // Schedules are auxiliary; a failed load just leaves the last known list.
@@ -688,7 +688,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     sessionsState = "loading"
     refresh()
     try {
-      const r = await api<{ sessions?: RunSession[] }>("/api/controller/sessions", { signal: handle.signal })
+      const r = await api<{ sessions?: RunSession[] }>("/api/relink/sessions", { signal: handle.signal })
       if (!r.ok) {
         sessionsState = "error"
       } else {
@@ -705,7 +705,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
   const loadCredits = async () => {
     if (isGuest) return
     try {
-      const r = await api<CreditInfo>("/api/controller/credits", { signal: handle.signal })
+      const r = await api<CreditInfo>("/api/relink/credits", { signal: handle.signal })
       if (r.ok && r.data) {
         credits = r.data
         creditsAt = Date.now()
@@ -736,7 +736,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     if (cancellingSchedules.has(id)) return
     cancellingSchedules.add(id)
     try {
-      await api("/api/controller/schedules/delete", { method: "POST", body: { id }, signal: handle.signal })
+      await api("/api/relink/schedules/delete", { method: "POST", body: { id }, signal: handle.signal })
       schedules = schedules.filter((s) => s.id !== id)
     } catch {
       networkError()
@@ -777,7 +777,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     if (isOpen || opening) return
     opening = true
     // Signed-out visitors are guests: they get Search for a few free messages and are asked to sign up for the rest.
-    fetch("/api/controller/session", { credentials: "same-origin", cache: "no-store" })
+    fetch("/api/relink/session", { credentials: "same-origin", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : undefined))
       .then(async (data) => {
         opening = false
@@ -788,7 +788,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
           // Signed in but not verified yet: send them to /verify, which polls until the
           // emailed link is clicked — it works no matter which browser the link opens in.
           try {
-            const v = await fetch("/api/controller/verification-status", {
+            const v = await fetch("/api/relink/verification-status", {
               credentials: "same-origin",
               cache: "no-store",
               headers: { Accept: "application/json" },
@@ -866,7 +866,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
   // Returns null on success, otherwise the text to show the person (an error or a question).
   const executePlan = async (data: PreviewData, prompt: string, origin: "task" | "chat" | "computer"): Promise<string | null> => {
     try {
-      const r = await api<{ command_id?: string; status?: string }>("/api/controller/agent/execute", {
+      const r = await api<{ command_id?: string; status?: string }>("/api/relink/agent/execute", {
         body: { agent_plan: data.agent_plan },
         timeout: SLOW_API_MS,
         signal: handle.signal,
@@ -904,7 +904,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     let problem: string | null = null
     let plan: PreviewData | undefined
     try {
-      const r = await api<PreviewData>("/api/controller/agent/preview", {
+      const r = await api<PreviewData>("/api/relink/agent/preview", {
         body: {
           prompt,
           tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -976,7 +976,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
           return
         }
       }
-      const r = await api<{ reply?: string; task?: string | null; code?: string; guest?: { remaining?: number } }>("/api/controller/chat", {
+      const r = await api<{ reply?: string; task?: string | null; code?: string; guest?: { remaining?: number } }>("/api/relink/chat", {
         body: {
           message: text,
           history,
@@ -1064,7 +1064,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     codeError = ""
     refresh()
     try {
-      const r = await api<{ connected?: boolean; guild?: { id: string; name: string } }>("/api/controller/discord/link", {
+      const r = await api<{ connected?: boolean; guild?: { id: string; name: string } }>("/api/relink/discord/link", {
         body: { code },
         signal: handle.signal,
       })
@@ -1089,7 +1089,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
   const unlinkServer = async () => {
     if (!window.confirm("Disconnect this server? Your runs will lose access to it until you link it again.")) return
     try {
-      const r = await api("/api/controller/discord/unlink", { method: "POST", body: {}, signal: handle.signal })
+      const r = await api("/api/relink/discord/unlink", { method: "POST", body: {}, signal: handle.signal })
       if (!r.ok) {
         say(reason(r, "Could not disconnect."), true)
       } else {
@@ -1107,7 +1107,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     patch(item.id, { approvalPending: true })
     refresh()
     try {
-      const r = await api("/api/controller/agent/approve/" + encodeURIComponent(item.id), {
+      const r = await api("/api/relink/agent/approve/" + encodeURIComponent(item.id), {
         method: "POST",
         body: { approval_token: item.approval.approval_token, approved },
         signal: handle.signal,
@@ -1131,7 +1131,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     cancelling.add(item.id)
     refresh()
     try {
-      const r = await api("/api/controller/agent/cancel/" + encodeURIComponent(item.id), { method: "POST", signal: handle.signal })
+      const r = await api("/api/relink/agent/cancel/" + encodeURIComponent(item.id), { method: "POST", signal: handle.signal })
       if (r.ok) {
         patch(item.id, { status: "cancelled", note: "" })
         save()
@@ -1155,7 +1155,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     if (typeof EventSource === "undefined" || FINAL.has(item.status) || streams.has(item.id)) return
     if (Date.now() < (streamRetryAt.get(item.id) ?? 0)) return
     const id = item.id
-    const source = new EventSource("/api/controller/agent/stream/" + encodeURIComponent(id))
+    const source = new EventSource("/api/relink/agent/stream/" + encodeURIComponent(id))
     streams.set(id, source)
 
     const change = (next: Partial<OpItem>) => {
@@ -1304,7 +1304,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     runSessions = runSessions.map((entry) => (entry.id === session.id ? { ...entry, title: title || undefined } : entry))
     refresh()
     try {
-      const r = await api("/api/controller/sessions/rename", { method: "POST", body: { id: session.id, title }, signal: handle.signal })
+      const r = await api("/api/relink/sessions/rename", { method: "POST", body: { id: session.id, title }, signal: handle.signal })
       if (!r.ok) {
         runSessions = before
         say(reason(r, "Could not rename that session."), true)
@@ -1323,7 +1323,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     const label = sessionName(session)
     if (!window.confirm(`Delete "${label.length > 60 ? label.slice(0, 57) + "…" : label}"? Its steps and files are removed for good.`)) return
     try {
-      const r = await api("/api/controller/sessions/delete", { method: "POST", body: { id: session.id }, signal: handle.signal })
+      const r = await api("/api/relink/sessions/delete", { method: "POST", body: { id: session.id }, signal: handle.signal })
       if (!r.ok) {
         say(reason(r, "Could not delete that session."), true)
       } else {
@@ -1368,7 +1368,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
               result?: string
               outputs?: RunOutput[]
               approval?: { approval_token?: string; label?: string; tool?: string }
-            }>("/api/controller/agent/status/" + encodeURIComponent(item.id), { signal: handle.signal })
+            }>("/api/relink/agent/status/" + encodeURIComponent(item.id), { signal: handle.signal })
             if (r.status === 401) {
               pausedUntil = Date.now() + SESSION_RETRY_MS
               return say(reason(r, ""), true)
@@ -1685,7 +1685,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
               {item.outputs.map((file) => (
                 <a
                   class="cp-output-file"
-                  href={`/api/controller/agent/output/${encodeURIComponent(item.id)}/${encodeURIComponent(file.id)}`}
+                  href={`/api/relink/agent/output/${encodeURIComponent(item.id)}/${encodeURIComponent(file.id)}`}
                   download={file.name}
                 >
                   {file.name} <span>{fmtSize(file.size)}</span>
@@ -2163,7 +2163,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     const placeholder = guestLocked
       ? "Choose a cookie option below to start"
       : isGuest
-        ? "Ask anything about Controller…"
+        ? "Ask anything about Relink…"
         : view === "home" && mode === "computer"
           ? "Describe a computing task — run code, work with files, build something…"
           : o.auto
@@ -2376,14 +2376,14 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     const faces = connectors.items.filter((c) => c.common).slice(0, 3)
     const circ = 2 * Math.PI * 8
     return (
-      <section class="cx-setup" aria-label="Set up Controller">
+      <section class="cx-setup" aria-label="Set up Relink">
         <div class="cx-setup-head">
-          <span>Set up Controller</span>
+          <span>Set up Relink</span>
           <span class="cx-ring">
             {done} / {steps.length}
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <circle cx="10" cy="10" r="8" fill="none" stroke="#dfe3e3" stroke-width="3" />
-              <circle cx="10" cy="10" r="8" fill="none" stroke="#1b7f87" stroke-width="3" stroke-linecap="round" stroke-dasharray={`${(circ * done) / steps.length} ${circ}`} />
+              <circle cx="10" cy="10" r="8" fill="none" stroke="#5b45e0" stroke-width="3" stroke-linecap="round" stroke-dasharray={`${(circ * done) / steps.length} ${circ}`} />
             </svg>
           </span>
         </div>
@@ -2490,7 +2490,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
             <span class="cx-tile">{ic(ICON.checklist)}</span>
             <span class="cx-tile">{ic(ICON.calendar)}</span>
           </div>
-          <h1 class="cx-serif">Automate anything with Controller</h1>
+          <h1 class="cx-serif">Automate anything with Relink</h1>
           <p class="cx-lede">Run tasks on a daily or weekly schedule and get the results delivered automatically.</p>
           <div class="cx-center">
             <button class="cx-btn-dark" type="button" disabled={busy || chatBusy || uploading > 0} mix={on("click", createAutomation)}>
@@ -2545,7 +2545,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
         name: file.name,
         size: file.size,
         ts: item.ts,
-        href: `/api/controller/agent/output/${encodeURIComponent(item.id)}/${encodeURIComponent(file.id)}`,
+        href: `/api/relink/agent/output/${encodeURIComponent(item.id)}/${encodeURIComponent(file.id)}`,
         from: item.prompt,
       })),
     )
@@ -2579,7 +2579,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
     return (
       <div class="cx-page">
         <h1 class="cx-page-h">Artifacts</h1>
-        <p class="cx-page-sub">Files Controller creates for you.</p>
+        <p class="cx-page-sub">Files Relink creates for you.</p>
         <div class="cx-field" style={{ marginTop: "22px" }}>
           {ic(ICON.search)}
           <input type="search" placeholder="Search artifacts" aria-label="Search artifacts" value={artSearch} mix={on("input", (event) => { artSearch = event.currentTarget.value; refresh() })} />
@@ -2674,7 +2674,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
         <div class="cx-page-head">
           <div>
             <h1 class="cx-page-h">Connectors</h1>
-            <p class="cx-page-sub">Extend what Controller can do with connected apps</p>
+            <p class="cx-page-sub">Extend what Relink can do with connected apps</p>
           </div>
           <a class="cx-btn-dark" href="/settings?apps=1">
             {ic(ICON.plug)}
@@ -2725,7 +2725,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
             {more.length ? (
               <>
                 <h2 class="cx-cat">More connectors</h2>
-                <p class="cx-cat-sub">Everything else Controller can connect to.</p>
+                <p class="cx-cat-sub">Everything else Relink can connect to.</p>
                 <div class="cx-cards">{more.map(card)}</div>
               </>
             ) : null}
@@ -2789,9 +2789,9 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
           <div class="cx-side-head">
             <a class="cx-brand" href="/" mix={on("click", (event) => { event.preventDefault(); close() })} title="Back to the site">
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M2.5 5h19L12 20.5z" fill="currentColor" />
+                <path d="M4.7 5H19.3Q21.5 5 20.35 6.876L13.15 18.624Q12 20.5 10.85 18.624L3.65 6.876Q2.5 5 4.7 5ZM12 7.8a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8Z" fill="currentColor" fill-rule="evenodd" />
               </svg>
-              Controller
+              Relink
             </a>
             {isGuest ? null : (
               <>
@@ -2853,7 +2853,7 @@ export const Console = clientEntry(import.meta.url, function Console(handle: Han
 
             {isGuest ? (
               <div class="cx-guest-side">
-                <b>Try Controller free</b>
+                <b>Try Relink free</b>
                 <p>Search is free for {GUEST_FREE} messages. An account adds runs, automations, connectors and a 30-day Trial.</p>
                 <a class="cx-btn-dark" href="/signup">Create a free account</a>
                 <a class="cx-btn-line" href="/login">Log in</a>

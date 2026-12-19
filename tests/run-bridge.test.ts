@@ -28,12 +28,12 @@ describe("run bridge", () => {
     try {
       process.env.APP_URL = ""
       assert.equal(bridgeEnsurePrefix("run-1"), "")
-      process.env.APP_URL = "https://controller.example.com/"
+      process.env.APP_URL = "https://relink.example.com/"
       const prefix = bridgeEnsurePrefix("run-1")
       assert.ok(prefix.includes("/api/internal/run-tool"))
-      assert.ok(prefix.includes("controller-call"))
+      assert.ok(prefix.includes("relink-call"))
       assert.ok(prefix.includes(bridgeToken("run-1")))
-      assert.equal(bridgeHost(), "controller.example.com")
+      assert.equal(bridgeHost(), "relink.example.com")
     } finally {
       if (before === undefined) delete process.env.APP_URL
       else process.env.APP_URL = before

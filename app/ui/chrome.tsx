@@ -25,7 +25,7 @@ function FootLinks() {
         {supportHref ? <a href={supportHref}>Discord server</a> : null}
         {supportMail ? <a href={"mailto:" + supportMail}>{supportMail}</a> : null}
       </nav>
-      <p class="legal">© {String(new Date().getFullYear())} Controller. Not affiliated with or endorsed by Discord Inc.</p>
+      <p class="legal">© {String(new Date().getFullYear())} Relink. Not affiliated with or endorsed by Discord Inc.</p>
     </>
   )
 }
@@ -91,20 +91,4 @@ export function Layout(handle: Handle<LayoutProps>) {
       </>
     )
   }
-}
-
-export function ContactLine() {
-  return () => (
-    <>
-      <a href={"mailto:" + supportMail}>{supportMail}</a>
-      {" · "}
-      <a href="https://github.com/Astro643">GitHub (@Astro643)</a>
-      {supportHref ? (
-        <>
-          {" · "}
-          <a href={supportHref}>Discord support server</a>
-        </>
-      ) : null}
-    </>
-  )
 }
